@@ -167,6 +167,14 @@ a, button, .btn, .badge {
     border-bottom-left-radius: 3px;
 }
 
+.modal-content {
+    color: #1f2937;
+}
+
+.card .text-muted {
+    color: #9fb0d1 !important;
+}
+
 /* Tablet & Mobile touch ergonomics (iOS Safari + Android Chrome) */
 @media (max-width: 991.98px) {
     /* Prevent iOS Safari automatic zoom when tapping inputs */

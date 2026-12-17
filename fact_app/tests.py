@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import Article, Customer, Invoice
+from .models import Article, Customer, Invoice, SupportMessage
 
 
 class FactAppViewsTest(TestCase):
@@ -12,7 +12,7 @@ class FactAppViewsTest(TestCase):
         self.user = User.objects.create_superuser(
             username='admin_test',
             email='admin@example.com',
-            password='password123',
+            password='Password123!',
         )
         self.client = Client()
         self.client.force_login(self.user)
@@ -116,3 +116,49 @@ class FactAppViewsTest(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Invoice.objects.filter(pk=self.invoice.pk).exists())
+
+    def test_normal_user_registration_isolation_and_messaging(self):
+        user_client = Client()
+        r_reg = user_client.post(
+            reverse('register'),
+            {
+                'first_name': 'Awa',
+                'last_name': 'Diallo',
+                'username': 'awa_user',
+                'email': 'awa@example.com',
+                'password1': 'StrongPass2026!',
+                'password2': 'StrongPass2026!',
+            },
+        )
+        self.assertEqual(r_reg.status_code, 302)
+        normal_user = User.objects.get(username='awa_user')
+        self.assertFalse(normal_user.is_superuser)
+        self.assertFalse(normal_user.is_staff)
+
+        # Normal user cannot access admin's invoice or PDF
+        self.assertEqual(user_client.get(reverse('view-invoice', kwargs={'pk': self.invoice.pk})).status_code, 404)
+        self.assertEqual(user_client.get(reverse('invoice-pdf', kwargs={'pk': self.invoice.pk})).status_code, 404)
+
+        # Normal user sends message to sole admin
+        r_msg = user_client.post(
+            reverse('messages'),
+            {'subject': 'Aide', 'body': 'Bonjour administrateur'},
+        )
+        self.assertEqual(r_msg.status_code, 302)
+        self.assertEqual(SupportMessage.objects.filter(sender=normal_user, recipient=self.user, is_read=False).count(), 1)
+
+        # Sole admin reads and replies
+        r_admin_thread = self.client.get(reverse('messages-thread', kwargs={'user_id': normal_user.pk}))
+        self.assertEqual(r_admin_thread.status_code, 200)
+        self.assertEqual(SupportMessage.objects.filter(sender=normal_user, recipient=self.user, is_read=False).count(), 0)
+
+        r_reply = self.client.post(
+            reverse('messages-thread', kwargs={'user_id': normal_user.pk}),
+            {'body': 'Bonjour Awa, bien recu'},
+        )
+        self.assertEqual(r_reply.status_code, 302)
+        self.assertEqual(SupportMessage.objects.filter(sender=self.user, recipient=normal_user, is_read=False).count(), 1)
+
+        # Logout works
+        r_logout = user_client.post(reverse('logout'))
+        self.assertEqual(r_logout.status_code, 302)
