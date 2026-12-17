@@ -93,6 +93,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'django_invoice.wsgi.application'
 
 DATABASE_URL = config('DATABASE_URL', default='')
+DB_SCHEMA = config('DB_SCHEMA', default='facture_django').strip()
 if DATABASE_URL:
     import dj_database_url
     db_config = dj_database_url.parse(
@@ -100,10 +101,9 @@ if DATABASE_URL:
         conn_max_age=0,
         ssl_require=True,
     )
-    db_schema = config('DB_SCHEMA', default='facture_django').strip()
-    if db_schema:
+    if DB_SCHEMA and str(db_config.get('PORT', '')) != '6543':
         db_config.setdefault('OPTIONS', {})
-        db_config['OPTIONS']['options'] = f'-c search_path={db_schema},public'
+        db_config['OPTIONS']['options'] = f'-c search_path={DB_SCHEMA},public'
     db_config['DISABLE_SERVER_SIDE_CURSORS'] = True
     DATABASES = {'default': db_config}
 else:
