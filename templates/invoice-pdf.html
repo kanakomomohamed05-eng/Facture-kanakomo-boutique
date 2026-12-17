@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Facture #00{{ obj.id }}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 1.5cm;
+        }
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 11px;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+        }
+        .header-banner {
+            background-color: #1A233A;
+            color: #ffffff;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+        }
+        .header-table {
+            width: 100%;
+        }
+        .header-table td {
+            vertical-align: middle;
+        }
+        .logo-img {
+            width: 110px;
+            height: auto;
+        }
+        .company-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+            margin: 0 0 4px 0;
+        }
+        .company-info {
+            font-size: 10px;
+            color: #d1d5db;
+            text-align: right;
+            line-height: 1.5;
+        }
+        .info-table {
+            width: 100%;
+            margin-bottom: 18px;
+        }
+        .info-table td {
+            width: 50%;
+            vertical-align: top;
+            padding: 10px 12px;
+            background-color: #f3f4f6;
+            border: 1px solid #e5e7eb;
+        }
+        .section-title {
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #1A233A;
+            margin-bottom: 6px;
+        }
+        .invoice-meta {
+            text-align: right;
+        }
+        .items-table {
+            width: 100%;
+            margin-bottom: 18px;
+        }
+        .items-table th {
+            background-color: #1A233A;
+            color: #ffffff;
+            text-align: left;
+            padding: 8px 10px;
+            font-size: 10px;
+            font-weight: bold;
+            border: 1px solid #1A233A;
+        }
+        .items-table td {
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            font-size: 10.5px;
+        }
+        .items-table tr.even td {
+            background-color: #f9fafb;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .summary-table {
+            width: 100%;
+            margin-top: 6px;
+        }
+        .summary-table td {
+            vertical-align: top;
+            padding: 8px 10px;
+        }
+        .comment-box {
+            width: 52%;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            font-size: 10px;
+            line-height: 1.5;
+        }
+        .totals-box {
+            width: 48%;
+            padding-left: 16px;
+        }
+        .totals-inner {
+            width: 100%;
+        }
+        .totals-inner td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 10.5px;
+        }
+        .grand-total td {
+            background-color: #1A233A;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 12px;
+            border: none;
+        }
+        .status-paid {
+            color: #15803d;
+            font-weight: bold;
+        }
+        .status-unpaid {
+            color: #b91c1c;
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 28px;
+            padding-top: 10px;
+            border-top: 1px solid #d1d5db;
+            text-align: center;
+            font-size: 9.5px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-banner">
+        <table class="header-table">
+            <tr>
+                <td style="width: 50%;">
+                    {% if logo_path %}
+                        <img src="{{ logo_path }}" class="logo-img" alt="Logo"><br>
+                    {% endif %}
+                    <div class="company-name">KANAKOMO E-COMMERCE</div>
+                </td>
+                <td class="company-info" style="width: 50%;">
+                    KANAKOMO E-COMMERCE, Mali<br>
+                    Region: Mopti, Commune: Sevare<br>
+                    Phone: +223 76 21 32 90 / +223 76 42 30 64<br>
+                    Phone: +223 70 55 37 66 / +223 64 27 29 18<br>
+                    Email: kanakomomohamed05@gmail.com
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="info-table">
+        <tr>
+            <td>
+                <div class="section-title">Client</div>
+                <strong>{{ obj.customer.name }}</strong><br>
+                {{ obj.customer.address }}, {{ obj.customer.city }}, Mali<br>
+                Phone: {{ obj.customer.phone }}<br>
+                Email: {{ obj.customer.email }}
+            </td>
+            <td class="invoice-meta">
+                <div class="section-title">Invoice Details</div>
+                <strong>{{ obj.get_invoice_type_display }} - #00{{ obj.id }}</strong><br>
+                Date: {{ obj.invoice_date_time|date:"d/m/Y H:i" }}<br>
+                Status:
+                {% if obj.paid %}
+                    <span class="status-paid">PAID (YES)</span>
+                {% else %}
+                    <span class="status-unpaid">UNPAID (NO)</span>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="width: 38%;">Items</th>
+                <th style="width: 12%;" class="text-center">Product ID</th>
+                <th style="width: 12%;" class="text-center">Qty</th>
+                <th style="width: 19%;" class="text-right">Unit Price</th>
+                <th style="width: 19%;" class="text-right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for article in articles %}
+            <tr class="{% cycle '' 'even' %}">
+                <td>{{ article.name }}</td>
+                <td class="text-center">{{ article.id }}</td>
+                <td class="text-center">{{ article.quantity }}</td>
+                <td class="text-right">{{ article.unit_price }} FCFA</td>
+                <td class="text-right">{{ article.get_total }} FCFA</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <table class="summary-table">
+        <tr>
+            <td class="comment-box">
+                <div class="section-title">Comments</div>
+                {{ obj.comments|default:"-" }}
+            </td>
+            <td class="totals-box">
+                <table class="totals-inner">
+                    <tr>
+                        <td>Subtotal</td>
+                        <td class="text-right">{{ obj.get_total }} FCFA</td>
+                    </tr>
+                    <tr>
+                        <td>Shipment &amp; Handling</td>
+                        <td class="text-right">0.00 FCFA</td>
+                    </tr>
+                    <tr>
+                        <td>Tax</td>
+                        <td class="text-right">0.00 FCFA</td>
+                    </tr>
+                    <tr class="grand-total">
+                        <td>Total</td>
+                        <td class="text-right">{{ obj.get_total }} FCFA</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        KANAKOMO E-COMMERCE &mdash; Thank you for your purchase. Generated on {{ date|date:"d/m/Y H:i" }}.
+    </div>
+
+</body>
+</html>

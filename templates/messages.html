@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="my-4">
+  <h1 class="h4 text-center p-3 rounded bg-dark text-white mb-4">
+    {% if is_admin_inbox %}
+      Messagerie Administrateur &mdash; Utilisateurs
+    {% else %}
+      Contacter l'Administrateur
+    {% endif %}
+  </h1>
+
+  <div class="row">
+    {% if is_admin_inbox %}
+    <div class="col-12 col-md-4 mb-3 mb-md-0">
+      <div class="card">
+        <div class="card-header bg-dark text-white font-weight-bold">
+          Utilisateurs ({{ users_list|length }})
+        </div>
+        <div class="list-group list-group-flush">
+          {% for u in users_list %}
+          <a href="{% url 'messages-thread' user_id=u.pk %}"
+             class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if selected_user and selected_user.pk == u.pk %}active{% else %}bg-transparent text-light border-secondary{% endif %}">
+            <div>
+              <strong>{{ u.username }}</strong>
+              {% if u.email %}<div class="small text-muted">{{ u.email }}</div>{% endif %}
+            </div>
+            {% if u.unread_count > 0 %}
+            <span class="badge badge-danger badge-pill">{{ u.unread_count }}</span>
+            {% endif %}
+          </a>
+          {% empty %}
+          <div class="p-3 text-muted text-center">Aucun utilisateur inscrit pour le moment.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="col-12 {% if is_admin_inbox %}col-md-8{% endif %}">
+      <div class="card">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap">
+          <div>
+            {% if is_admin_inbox %}
+              {% if selected_user %}
+                Conversation avec <strong>{{ selected_user.username }}</strong>
+              {% else %}
+                Sélectionnez un utilisateur
+              {% endif %}
+            {% else %}
+              Discussion avec <strong>Administrateur{% if admin_user %} ({{ admin_user.username }}){% endif %}</strong>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card-body chat-box" id="chatBox">
+          {% if selected_user %}
+            {% for msg in thread %}
+            <div class="mb-3 d-flex flex-column {% if msg.sender_id == request.user.id %}align-items-end{% else %}align-items-start{% endif %}">
+              <div class="chat-bubble {% if msg.sender_id == request.user.id %}chat-bubble-mine{% else %}chat-bubble-other{% endif %}">
+                <div class="small font-weight-bold mb-1">
+                  {{ msg.sender.username }}
+                  {% if msg.sender.is_superuser %}<span class="badge badge-warning text-dark ml-1">Admin</span>{% endif %}
+                </div>
+                {% if msg.subject %}
+                <div class="small font-weight-bold text-info mb-1">Objet : {{ msg.subject }}</div>
+                {% endif %}
+                {% if msg.invoice %}
+                <div class="small mb-1">
+                  <a href="{% url 'view-invoice' pk=msg.invoice.pk %}" class="badge badge-light text-dark">
+                    Facture #00{{ msg.invoice.pk }} ({{ msg.invoice.get_total }} FCFA)
+                  </a>
+                </div>
+                {% endif %}
+                <div style="white-space: pre-wrap;">{{ msg.body }}</div>
+                <div class="small mt-1 opacity-75 text-right">{{ msg.created_at|date:"d/m/Y H:i" }}</div>
+              </div>
+            </div>
+            {% empty %}
+            <p class="text-center text-muted my-4">
+              Aucun message pour le moment. Envoyez un message ci-dessous pour démarrer la discussion.
+            </p>
+            {% endfor %}
+          {% else %}
+            <p class="text-center text-muted my-4">Aucune conversation sélectionnée.</p>
+          {% endif %}
+        </div>
+
+        {% if selected_user %}
+        <div class="card-footer bg-dark border-top border-secondary">
+          <form method="post" action="{% if is_admin_inbox %}{% url 'messages-thread' user_id=selected_user.pk %}{% else %}{% url 'messages' %}{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="recipient_id" value="{{ selected_user.pk }}">
+
+            <div class="form-row">
+              <div class="form-group col-12 col-md-6 mb-2">
+                <input type="text" name="subject" class="form-control" placeholder="Objet (optionnel)">
+              </div>
+              <div class="form-group col-12 col-md-6 mb-2">
+                <select name="invoice_id" class="form-control">
+                  <option value="">Lier une facture (optionnel)...</option>
+                  {% for inv in user_invoices %}
+                  <option value="{{ inv.pk }}">Facture #00{{ inv.pk }} - {{ inv.customer.name }} ({{ inv.get_total }} FCFA)</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group mb-2">
+              <textarea name="body" rows="3" required class="form-control" placeholder="Écrivez votre message ici..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-mobile-full px-4">Envoyer</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    var box = document.getElementById('chatBox');
+    if (box) { box.scrollTop = box.scrollHeight; }
+  })();
+</script>
+{% endblock content %}

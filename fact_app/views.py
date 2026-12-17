@@ -1,0 +1,466 @@
+from decimal import Decimal, InvalidOperation
+import datetime
+from io import BytesIO
+import os
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import get_template
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views import View
+from xhtml2pdf import pisa
+
+from .models import Article, Customer, Invoice, SupportMessage
+from .utils import get_invoice, pagination
+
+
+class UserLoginView(View):
+    """ Login page for normal users and administrator """
+
+    template_name = 'auth/login.html'
+
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('home')
+        return render(request, self.template_name)
+
+    def post(self, request, *args, **kwargs):
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        next_url = request.POST.get('next') or request.GET.get('next')
+
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            if user.is_active:
+                login(request, user)
+                messages.success(request, f"Bienvenue, {user.username} !")
+                if next_url and next_url.startswith('/'):
+                    return redirect(next_url)
+                return redirect('home')
+            messages.error(request, "Ce compte est désactivé. Contactez l'administrateur.")
+        else:
+            messages.error(request, "Nom d'utilisateur ou mot de passe incorrect.")
+
+        return render(request, self.template_name, {'username': username})
+
+
+class UserRegisterView(View):
+    """ Registration page for normal users (never creates superuser/staff) """
+
+    template_name = 'auth/register.html'
+
+    def get(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect('home')
+        return render(request, self.template_name)
+
+    def post(self, request, *args, **kwargs):
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        password1 = request.POST.get('password1', '')
+        password2 = request.POST.get('password2', '')
+
+        form_data = {
+            'username': username,
+            'email': email,
+            'first_name': first_name,
+            'last_name': last_name,
+        }
+
+        if not username or not email or not password1:
+            messages.error(request, "Veuillez remplir tous les champs obligatoires.")
+            return render(request, self.template_name, form_data)
+
+        if password1 != password2:
+            messages.error(request, "Les mots de passe ne correspondent pas.")
+            return render(request, self.template_name, form_data)
+
+        if User.objects.filter(username__iexact=username).exists():
+            messages.error(request, "Ce nom d'utilisateur est déjà pris.")
+            return render(request, self.template_name, form_data)
+
+        if User.objects.filter(email__iexact=email).exists():
+            messages.error(request, "Cette adresse e-mail est déjà utilisée.")
+            return render(request, self.template_name, form_data)
+
+        try:
+            validate_password(password1)
+        except ValidationError as exc:
+            for err in exc.messages:
+                messages.error(request, err)
+            return render(request, self.template_name, form_data)
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password1,
+            first_name=first_name,
+            last_name=last_name,
+        )
+        # Strictly normal user — only the sole admin has is_superuser/is_staff
+        user.is_staff = False
+        user.is_superuser = False
+        user.save()
+
+        login(request, user)
+        messages.success(request, "Compte créé avec succès ! Bienvenue.")
+        return redirect('home')
+
+
+@login_required
+def user_logout(request):
+    """ Log out the current user """
+    if request.method == 'POST':
+        logout(request)
+        messages.info(request, "Vous avez été déconnecté.")
+    return redirect('login')
+
+
+class HomeView(LoginRequiredMixin, View):
+    """ Main view (admin sees all invoices; normal users see their own) """
+
+    template_name = 'index.html'
+
+    def _get_invoices(self, user):
+        qs = Invoice.objects.select_related('customer', 'save_by').all().order_by('-invoice_date_time')
+        if not user.is_superuser:
+            qs = qs.filter(save_by=user)
+        return qs
+
+    def get(self, request, *args, **kwargs):
+        items = pagination(request, self._get_invoices(request.user))
+        context = {
+            'invoices': items,
+        }
+        return render(request, self.template_name, context)
+
+    def post(self, request, *args, **kwargs):
+        # modify an invoice
+        if request.POST.get('id_modified'):
+            paid = request.POST.get('modified')
+            try:
+                qs = Invoice.objects.all() if request.user.is_superuser else Invoice.objects.filter(save_by=request.user)
+                obj = qs.get(id=request.POST.get('id_modified'))
+                obj.paid = (paid == 'True')
+                obj.last_updated_date = timezone.now()
+                obj.save()
+                messages.success(request, _("Change made successfully."))
+            except Exception as e:
+                messages.error(request, f"Sorry, the following error has occured {e}.")
+
+        # deleting an invoice
+        if request.POST.get('id_supprimer'):
+            try:
+                qs = Invoice.objects.all() if request.user.is_superuser else Invoice.objects.filter(save_by=request.user)
+                obj = qs.get(pk=request.POST.get('id_supprimer'))
+                obj.delete()
+                messages.success(request, _("The deletion was successful."))
+            except Exception as e:
+                messages.error(request, f"Sorry, the following error has occured {e}.")
+
+        return redirect('home')
+
+
+class AddCustomerView(LoginRequiredMixin, View):
+    """ add new customer """
+
+    template_name = 'add_customer.html'
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name)
+
+    def post(self, request, *args, **kwargs):
+        sex = request.POST.get('sex')
+        if sex not in ('M', 'F'):
+            messages.error(request, "Please select a valid gender.")
+            return render(request, self.template_name)
+
+        data = {
+            'name': request.POST.get('name', '').strip(),
+            'email': request.POST.get('email', '').strip(),
+            'phone': request.POST.get('phone', '').strip(),
+            'address': request.POST.get('address', '').strip(),
+            'sex': sex,
+            'age': request.POST.get('age', '').strip(),
+            'city': request.POST.get('city', '').strip(),
+            'zip_code': request.POST.get('zip', '').strip(),
+            'save_by': request.user,
+        }
+
+        try:
+            created = Customer.objects.create(**data)
+            if created:
+                messages.success(request, "Customer registered successfully.")
+                return redirect('add-customer')
+            else:
+                messages.error(request, "Sorry, please try again the sent data is corrupt.")
+        except Exception as e:
+            messages.error(request, f"Sorry our system is detecting the following issues {e}.")
+
+        return render(request, self.template_name)
+
+
+class AddInvoiceView(LoginRequiredMixin, View):
+    """ add a new invoice view """
+
+    template_name = 'add_invoice.html'
+
+    def _get_customers(self, user):
+        qs = Customer.objects.select_related('save_by').all()
+        if not user.is_superuser:
+            qs = qs.filter(save_by=user)
+        return qs
+
+    def _get_context(self, user):
+        return {
+            'customers': self._get_customers(user),
+        }
+
+    def get(self, request, *args, **kwargs):
+        return render(request, self.template_name, self._get_context(request.user))
+
+    def post(self, request, *args, **kwargs):
+        try:
+            customer_id = request.POST.get('customer')
+            invoice_type = request.POST.get('invoice_type')
+            articles = request.POST.getlist('article')
+            qties = request.POST.getlist('qty')
+            units = request.POST.getlist('unit')
+            comment = request.POST.get('comment', '')
+
+            allowed_customers = self._get_customers(request.user)
+            if not customer_id or not allowed_customers.filter(pk=customer_id).exists():
+                messages.error(request, "Please select a valid customer.")
+                return render(request, self.template_name, self._get_context(request.user))
+
+            if invoice_type not in ('R', 'P', 'I'):
+                messages.error(request, "Please select a valid invoice type.")
+                return render(request, self.template_name, self._get_context(request.user))
+
+            if not articles:
+                messages.error(request, "Please add at least one item.")
+                return render(request, self.template_name, self._get_context(request.user))
+
+            parsed_items = []
+            grand_total = Decimal('0.00')
+
+            for index, article_name in enumerate(articles):
+                name = article_name.strip()
+                if not name:
+                    raise ValueError("Item name cannot be empty.")
+                try:
+                    qty = int(qties[index])
+                    unit_price = Decimal(units[index])
+                except (IndexError, ValueError, InvalidOperation):
+                    raise ValueError(f"Invalid quantity or unit price on line #{index + 1}.")
+
+                if qty < 1 or unit_price < 0:
+                    raise ValueError(f"Quantity must be >= 1 and unit price >= 0 on line #{index + 1}.")
+
+                line_total = unit_price * qty
+                grand_total += line_total
+                parsed_items.append((name, qty, unit_price, line_total))
+
+            with transaction.atomic():
+                invoice = Invoice.objects.create(
+                    customer_id=customer_id,
+                    save_by=request.user,
+                    total=grand_total,
+                    invoice_type=invoice_type,
+                    comments=comment,
+                )
+
+                items = [
+                    Article(
+                        invoice=invoice,
+                        name=name,
+                        quantity=qty,
+                        unit_price=unit_price,
+                        total=line_total,
+                    )
+                    for name, qty, unit_price, line_total in parsed_items
+                ]
+
+                created = Article.objects.bulk_create(items)
+
+            if created:
+                messages.success(request, "Data saved successfully.")
+                return redirect('home')
+            else:
+                messages.error(request, "Sorry, please try again the sent data is corrupt.")
+
+        except Exception as e:
+            messages.error(request, f"Sorry the following error has occured {e}.")
+
+        return render(request, self.template_name, self._get_context(request.user))
+
+
+class InvoiceVisualizationView(LoginRequiredMixin, View):
+    """ This view helps to visualize the invoice """
+
+    template_name = 'invoice.html'
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        context = get_invoice(pk, user=request.user)
+        return render(request, self.template_name, context)
+
+
+@login_required
+def get_invoice_pdf(request, *args, **kwargs):
+    """ generate pdf file from html file """
+    pk = kwargs.get('pk')
+    context = get_invoice(pk, user=request.user)
+    context['date'] = datetime.datetime.today()
+
+    logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'kanakomo_logo.jpeg')
+    context['logo_path'] = logo_path if os.path.exists(logo_path) else None
+
+    template = get_template('invoice-pdf.html')
+    html = template.render(context)
+
+    result = BytesIO()
+    pisa_status = pisa.CreatePDF(src=html, dest=result, encoding='UTF-8')
+
+    if pisa_status.err:
+        return HttpResponse(
+            'Error generating PDF. Please try again.',
+            status=500,
+            content_type='text/plain',
+        )
+
+    pdf = result.getvalue()
+    response = HttpResponse(pdf, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="facture_{pk}.pdf"'
+    return response
+
+
+class MessagesView(LoginRequiredMixin, View):
+    """ Online messaging between normal users and the sole administrator """
+
+    template_name = 'messages.html'
+
+    def _get_admin_user(self):
+        return User.objects.filter(is_superuser=True).order_by('id').first()
+
+    def _get_thread(self, user_a, user_b):
+        return SupportMessage.objects.select_related('sender', 'recipient', 'invoice').filter(
+            Q(sender=user_a, recipient=user_b) | Q(sender=user_b, recipient=user_a)
+        ).order_by('created_at')
+
+    def _build_context(self, request, user_id=None):
+        if request.user.is_superuser:
+            users_list = (
+                User.objects.filter(is_superuser=False)
+                .annotate(
+                    unread_count=Count(
+                        'sent_support_messages',
+                        filter=Q(
+                            sent_support_messages__recipient=request.user,
+                            sent_support_messages__is_read=False,
+                        ),
+                    ),
+                    total_messages=Count(
+                        'sent_support_messages',
+                        filter=Q(sent_support_messages__recipient=request.user),
+                    ),
+                )
+                .order_by('-unread_count', '-total_messages', 'username')
+            )
+
+            selected_user = None
+            if user_id:
+                selected_user = get_object_or_404(User, pk=user_id, is_superuser=False)
+            elif users_list.exists():
+                selected_user = users_list.first()
+
+            thread = []
+            user_invoices = []
+            if selected_user:
+                SupportMessage.objects.filter(
+                    sender=selected_user, recipient=request.user, is_read=False
+                ).update(is_read=True)
+                thread = self._get_thread(request.user, selected_user)
+                user_invoices = Invoice.objects.filter(save_by=selected_user).order_by('-invoice_date_time')[:20]
+
+            return {
+                'is_admin_inbox': True,
+                'users_list': users_list,
+                'selected_user': selected_user,
+                'thread': thread,
+                'user_invoices': user_invoices,
+            }
+        else:
+            admin_user = self._get_admin_user()
+            thread = []
+            if admin_user:
+                SupportMessage.objects.filter(
+                    sender=admin_user, recipient=request.user, is_read=False
+                ).update(is_read=True)
+                thread = self._get_thread(request.user, admin_user)
+
+            user_invoices = Invoice.objects.filter(save_by=request.user).order_by('-invoice_date_time')[:20]
+            return {
+                'is_admin_inbox': False,
+                'admin_user': admin_user,
+                'selected_user': admin_user,
+                'thread': thread,
+                'user_invoices': user_invoices,
+            }
+
+    def get(self, request, user_id=None, *args, **kwargs):
+        context = self._build_context(request, user_id=user_id)
+        return render(request, self.template_name, context)
+
+    def post(self, request, user_id=None, *args, **kwargs):
+        body = request.POST.get('body', '').strip()
+        subject = request.POST.get('subject', '').strip()
+        invoice_id = request.POST.get('invoice_id', '').strip()
+
+        if not body:
+            messages.error(request, "Le message ne peut pas être vide.")
+            if request.user.is_superuser and user_id:
+                return redirect('messages-thread', user_id=user_id)
+            return redirect('messages')
+
+        if request.user.is_superuser:
+            target_id = user_id or request.POST.get('recipient_id')
+            recipient = get_object_or_404(User, pk=target_id, is_superuser=False)
+        else:
+            recipient = self._get_admin_user()
+            if recipient is None:
+                messages.error(request, "Aucun administrateur disponible pour le moment.")
+                return redirect('messages')
+
+        invoice_obj = None
+        if invoice_id:
+            inv_qs = Invoice.objects.filter(pk=invoice_id)
+            if not request.user.is_superuser:
+                inv_qs = inv_qs.filter(save_by=request.user)
+            invoice_obj = inv_qs.first()
+
+        SupportMessage.objects.create(
+            sender=request.user,
+            recipient=recipient,
+            subject=subject,
+            body=body,
+            invoice=invoice_obj,
+        )
+        messages.success(request, "Message envoyé.")
+
+        if request.user.is_superuser:
+            return redirect('messages-thread', user_id=recipient.pk)
+        return redirect('messages')

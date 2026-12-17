@@ -1,0 +1,15 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.HomeView.as_view(), name='home'),
+    path('login', views.UserLoginView.as_view(), name='login'),
+    path('register', views.UserRegisterView.as_view(), name='register'),
+    path('logout', views.user_logout, name='logout'),
+    path('add-customer', views.AddCustomerView.as_view(), name='add-customer'),
+    path('add-invoice', views.AddInvoiceView.as_view(), name='add-invoice'),
+    path('view-invoice/<int:pk>', views.InvoiceVisualizationView.as_view(), name='view-invoice'),
+    path('invoice-pdf/<int:pk>', views.get_invoice_pdf, name='invoice-pdf'),
+    path('messages', views.MessagesView.as_view(), name='messages'),
+    path('messages/<int:user_id>', views.MessagesView.as_view(), name='messages-thread'),
+]

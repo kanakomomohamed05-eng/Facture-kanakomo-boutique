@@ -1,0 +1,372 @@
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: hidden;
+}
+body {
+    margin: 0;
+    padding: 0;
+    font: 400 .9rem -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Open Sans', Helvetica, Arial, sans-serif;
+    color: #bcd0f7;
+    background: #1A233A;
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: rgba(47, 113, 193, 0.25);
+}
+header {
+    padding-top: env(safe-area-inset-top);
+}
+main {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+footer {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+a, button, .btn, .badge {
+    touch-action: manipulation;
+}
+.invoice-container {
+    padding: 1rem;
+}
+.invoice-container .invoice-header .invoice-logo {
+    margin: 0.8rem 0 0 0;
+    display: inline-block;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #bcd0f7;
+}
+.invoice-container .invoice-header .invoice-logo img {
+    max-width: 130px;
+}
+.invoice-container .invoice-header address {
+    font-size: 0.8rem;
+    color: #8a99b5;
+    margin: 0;
+}
+.invoice-container .invoice-details {
+    margin: 1rem 0 0 0;
+    padding: 1rem;
+    line-height: 180%;
+    background: #1a233a;
+}
+.invoice-logo-img {
+    max-width: 220px;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+}
+.invoice-container .invoice-details .invoice-num {
+    text-align: right;
+    font-size: 0.8rem;
+}
+.invoice-container .invoice-body {
+    padding: 1rem 0 0 0;
+}
+.invoice-container .invoice-footer {
+    text-align: center;
+    font-size: 0.7rem;
+    margin: 5px 0 0 0;
+}
+
+.invoice-status {
+    text-align: center;
+    padding: 1rem;
+    background: #272e48;
+    -webkit-border-radius: 4px;
+    -moz-border-radius: 4px;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+}
+.invoice-status h2.status {
+    margin: 0 0 0.8rem 0;
+}
+.invoice-status h5.status-title {
+    margin: 0 0 0.8rem 0;
+    color: #8a99b5;
+}
+.invoice-status p.status-type {
+    margin: 0.5rem 0 0 0;
+    padding: 0;
+    line-height: 150%;
+}
+.invoice-status i {
+    font-size: 1.5rem;
+    margin: 0 0 1rem 0;
+    display: inline-block;
+    padding: 1rem;
+    background: #1a233a;
+    -webkit-border-radius: 50px;
+    -moz-border-radius: 50px;
+    border-radius: 50px;
+}
+.invoice-status .badge {
+    text-transform: uppercase;
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+}
+
+.action-btns {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.action-btns .badge {
+    padding: 0.45em 0.7em;
+    font-size: 0.82rem;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.item-row-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid #2e3d5f;
+    border-radius: 8px;
+    padding: 0.85rem;
+    margin-bottom: 0.85rem;
+}
+
+.invoice-items-table {
+    min-width: 560px;
+}
+
+.chat-box {
+    max-height: 430px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #1a233a;
+}
+
+.chat-bubble {
+    max-width: 82%;
+    padding: 0.7rem 0.95rem;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.chat-bubble-mine {
+    background: #2f71c1;
+    color: #ffffff;
+    border-bottom-right-radius: 3px;
+}
+
+.chat-bubble-other {
+    background: #2e3d5f;
+    color: #e6eefc;
+    border-bottom-left-radius: 3px;
+}
+
+/* Tablet & Mobile touch ergonomics (iOS Safari + Android Chrome) */
+@media (max-width: 991.98px) {
+    /* Prevent iOS Safari automatic zoom when tapping inputs */
+    input.form-control,
+    select.form-control,
+    textarea.form-control {
+        font-size: 16px;
+        min-height: 44px;
+    }
+    .btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dropdown-item {
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+}
+
+/* Phones (Android & iOS < 768px) */
+@media (max-width: 767.98px) {
+    .navbar-brand {
+        font-size: 1rem;
+        white-space: normal;
+        max-width: 78%;
+        line-height: 1.25;
+    }
+    .invoice-container {
+        padding: 0.75rem;
+    }
+    .invoice-logo-img {
+        max-width: 140px;
+        margin-bottom: 0.5rem;
+    }
+    .invoice-container .invoice-header .invoice-logo {
+        font-size: 1.15rem;
+    }
+    .invoice-container .invoice-details {
+        padding: 0.75rem;
+    }
+    .invoice-container .invoice-details .invoice-num {
+        text-align: left;
+    }
+    .custom-actions-btns {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem !important;
+    }
+    .custom-actions-btns .btn {
+        flex: 1 1 45%;
+        margin: 0.25rem;
+    }
+    .btn-mobile-full {
+        width: 100%;
+    }
+
+    /* Native card layout for invoice list on phones */
+    .responsive-invoices-table {
+        background: transparent;
+        border: none;
+    }
+    .responsive-invoices-table thead {
+        display: none;
+    }
+    .responsive-invoices-table tbody,
+    .responsive-invoices-table tr,
+    .responsive-invoices-table td,
+    .responsive-invoices-table th {
+        display: block;
+        width: 100%;
+    }
+    .responsive-invoices-table tr {
+        background: #272E48;
+        border: 1px solid #2e3d5f;
+        border-radius: 10px;
+        margin-bottom: 0.9rem;
+        padding: 0.65rem 0.85rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .responsive-invoices-table td,
+    .responsive-invoices-table th {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right;
+        padding: 0.45rem 0;
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.9rem;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+    .responsive-invoices-table td:last-child {
+        border-bottom: none;
+        padding-top: 0.65rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.4rem;
+    }
+    .responsive-invoices-table td::before,
+    .responsive-invoices-table th::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #8a99b5;
+        text-align: left;
+        margin-right: 0.75rem;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+    .responsive-invoices-table td.no-invoice-cell {
+        display: block;
+        text-align: center;
+    }
+    .responsive-invoices-table td.no-invoice-cell::before {
+        display: none;
+    }
+    .responsive-invoices-table .action-btns {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.45rem;
+        width: 100%;
+    }
+    .responsive-invoices-table .action-btns .badge {
+        min-height: 38px;
+        font-size: 0.85rem;
+        width: 100%;
+    }
+}
+
+/* Windows / Desktop large screens */
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1180px;
+    }
+}
+
+@media print {
+    header,
+    footer,
+    .custom-actions-btns {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+    .card,
+    .invoice-container .invoice-details,
+    .table {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+}
+
+.card {
+    background: #272E48;
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
+    border-radius: 5px;
+    border: 0;
+    margin-bottom: 1rem;
+}
+
+.custom-table {
+    border: 1px solid #2b3958;
+}
+.custom-table thead {
+    background: #2f71c1;
+}
+.custom-table thead th {
+    border: 0;
+    color: #ffffff;
+}
+.custom-table > tbody tr:hover {
+    background: #172033;
+}
+.custom-table > tbody tr:nth-of-type(even) {
+    background-color: #1a243a;
+}
+.custom-table > tbody td {
+    border: 1px solid #2e3d5f;
+}
+
+.table {
+    background: #1a243a;
+    color: #bcd0f7;
+    font-size: .75rem;
+}
+.text-success {
+    color: #c0d64a !important;
+}
+.custom-actions-btns {
+    margin: auto;
+    display: flex;
+    justify-content: flex-end;
+}
+.custom-actions-btns .btn {
+    margin: .3rem 0 .3rem .3rem;
+}
+

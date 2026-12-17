@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center my-5">
+  <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+    <div class="card shadow">
+      <div class="card-body p-4">
+        <h2 class="h4 text-center text-white mb-4">Connexion</h2>
+
+        <form method="post">
+          {% csrf_token %}
+          {% if request.GET.next %}
+          <input type="hidden" name="next" value="{{ request.GET.next }}">
+          {% endif %}
+
+          <div class="form-group">
+            <label for="username">Nom d'utilisateur</label>
+            <input type="text" name="username" id="username" required autocomplete="username"
+              value="{{ username|default:'' }}" class="form-control" placeholder="Votre nom d'utilisateur">
+          </div>
+
+          <div class="form-group">
+            <label for="password">Mot de passe</label>
+            <input type="password" name="password" id="password" required autocomplete="current-password"
+              class="form-control" placeholder="Votre mot de passe">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block mt-4">Se connecter</button>
+        </form>
+
+        <hr class="border-secondary my-4">
+        <p class="text-center mb-0">
+          Pas encore de compte ?
+          <a href="{% url 'register' %}" class="text-info font-weight-bold">Créer un compte</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

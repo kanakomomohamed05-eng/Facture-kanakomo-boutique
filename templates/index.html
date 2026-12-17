@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %} 
+
+
+
+
+{% block content %}
+<div class="my-4">
+   <div class="row justify-content-between">
+      <div class="col-12 col-md-5 mb-2 mb-md-0">
+         <a href="{% url 'add-invoice' %}" class="btn btn-primary btn-block">
+            {% trans 'Register a new invoice' %}
+         </a>
+      </div>
+      <div class="col-12 col-md-5">
+         <a href="{% url 'add-customer' %}" class="btn btn-primary btn-block">
+            {% trans 'Register a new customer' %}
+         </a>
+      </div>
+   </div>
+</div>
+
+<div class="form-group mb-3">
+   <input id="search" class="form-control" type="text" placeholder="Search....">
+</div>
+
+<div class="table-responsive">
+   <table class="table table-striped-columns responsive-invoices-table mb-0">
+      <thead>
+         <tr>
+            <th scope="col">#</th>
+            <th scope="col">CUSTOMERS NAME</th>
+            {% if request.user.is_superuser %}<th scope="col">USER</th>{% endif %}
+            <th scope="col">DATE</th>
+            <th scope="col">TOTAL</th>
+            <th scope="col">PAID</th>
+            <th scope="col">TYPE OF INVOICE</th>
+            <th scope="col">ACTION</th>
+         </tr>
+      </thead>
+      <tbody id="myTable">
+         {% if invoices %}
+         {% for facture in invoices %}
+         <tr>
+            <th scope="row" data-label="#">{{ facture.pk }}</th>
+            <td class="text-nowrap" data-label="Customer">{{facture.customer.name}}</td>
+            {% if request.user.is_superuser %}<td class="text-nowrap" data-label="User">{{facture.save_by.username}}</td>{% endif %}
+            <td class="text-nowrap" data-label="Date">{{facture.invoice_date_time}}</td>
+            <td class="text-nowrap" data-label="Total">{{ facture.get_total }} FCFA</td>
+            <td data-label="Paid">
+               {% if facture.paid %}
+               <img src="{% static 'images/icon-yes.svg' %}" alt="True">
+               {% else %}
+               <img src="{% static 'images/icon-no.svg' %}" alt="False">
+               {% endif %}
+            </td>
+            <td class="text-nowrap" data-label="Type">{{facture.get_invoice_type_display }}</td>
+            <td data-label="Actions">
+               <div class="action-btns">
+                  <a href="{% url 'view-invoice' pk=facture.pk %}" title="Detail" class="badge text-white bg-success">{% trans 'View' %}</a>
+
+                  <a href="{% url 'invoice-pdf' pk=facture.pk %}" title="PDF" class="badge text-white bg-info">PDF</a>
+
+                  <button type="button" data-toggle="modal" data-target="#supprimer"
+                     class="badge text-white bg-danger btn-invoice-sup" title="Supprimer" data-id="{{ facture.pk }}"
+                     data-customer="{{facture.customer.name}}">{% trans 'Delete' %}
+                  </button>
+
+                  <button type="button" data-toggle="modal" title="Modifier" data-target="#modifier"
+                     data-id="{{facture.pk}}" data-customer="{{facture.customer.name}}" data-paid="{{facture.paid}}"
+                     class="badge text-dark bg-warning btn-invoice-mod">{% trans 'Modify' %}
+                  </button>
+               </div>
+            </td>
+         </tr>
+
+         {% endfor %}
+
+         {% else %}
+         <tr>
+            <td colspan="{% if request.user.is_superuser %}8{% else %}7{% endif %}" class="text-center text-white no-invoice-cell">No invoice found.</td>
+         </tr>
+         {% endif %}
+
+      </tbody>
+
+   </table>
+</div>
+
+{% if invoices.has_other_pages %}
+<div class="d-flex justify-content-center mt-3">
+   <div class="btn-group flex-wrap" role="group" aria-label="Item pagination">
+
+      {% if invoices.has_previous %}
+      <a href="?page={{ invoices.previous_page_number }}" class="btn btn-outline-primary">&laquo;</a>
+      {% endif %}
+
+      {% for page_number in invoices.paginator.page_range %}
+         {% if invoices.number == page_number %}
+            <button class="btn btn-outline-primary active">
+               <span> {{page_number}} <span class="sr-only">(current)</span></span>
+            </button>
+         {% else %}
+            <a href="?page={{page_number}}" class="btn btn-outline-primary">
+               {{ page_number }}
+            </a>
+         {% endif %}
+      {% endfor %}
+
+      {% if invoices.has_next %}
+      <a href="?page={{ invoices.next_page_number }}" class="btn btn-outline-primary">&raquo;</a>
+      {% endif %}
+
+   </div>
+</div>
+{% endif %}
+
+<!-- Modal modifier -->
+<div class="modal fade" id="modifier" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
+   aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+         <div class="modal-header">
+            <h5 class="modal-title text-dark text-center" id="exampleModalLabel">Modification</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+               <span aria-hidden="true">&times;</span>
+            </button>
+         </div>
+         <form method="post">
+            {% csrf_token %}
+            <div class="modal-body">
+
+               <input name="id_modified" type="hidden" id="id_modified">
+
+               <label id="label_id" class="text-dark checkbox-inline"> <strong id="strong_id"> This bill has been paid?</strong></label>
+
+               <input type="radio" id="paid_yes" name="modified" value="True" required>
+               <label class="text-white bg-primary px-2 rounded" for="paid_yes">Yes</label>
+
+               <input type="radio" id="paid_no" name="modified" value="False" required>
+               <label class="text-white bg-danger px-2 rounded" for="paid_no">No</label><br>
+
+            </div>
+            <div class="modal-footer">
+               <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+               <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+         </form>
+      </div>
+   </div>
+</div>
+<!-- end modal-->
+
+<!-- Modal suppression -->
+<div class="modal fade" id="supprimer" tabindex="-1" role="dialog" aria-labelledby="sexampleModalLabel"
+   aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+         <div class="modal-header">
+            <h5 class="modal-title text-dark" id="sexampleModalLabel">Delete Invoice</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+               <span aria-hidden="true">&times;</span>
+            </button>
+         </div>
+         <div class="modal-body">
+            <form method="post">
+               {% csrf_token %}
+               <input name="id_supprimer" type="hidden" id="id_supprimer">
+               <label id="label_id_s" class="text-dark checkbox-inline"> <strong id="strong_id_s">Are you sure you want to delete the invoice  ?</strong></label>
+
+               <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                  <button type="submit" class="btn btn-danger">Delete</button>
+               </div>
+            </form>
+         </div>
+
+      </div>
+   </div>
+</div>
+<!-- end modal-->
+
+<br><br>
+
+<script type="text/javascript">
+
+   // modification
+
+   $(document).on('click', '.btn-invoice-mod', function(){
+      let invoice_id = $(this).data('id');
+      let paid = String($(this).data('paid')) === 'True';
+      $('#id_modified').val(invoice_id);
+      $('#paid_yes').prop('checked', paid);
+      $('#paid_no').prop('checked', !paid);
+   });
+
+   // deleting of invoice
+
+   $(document).on('click', '.btn-invoice-sup', function(){
+      let invoice_id = $(this).data('id');
+      $('#id_supprimer').val(invoice_id);
+   });
+
+
+
+</script>
+
+
+<script>
+
+   $(document).ready(function(){
+      $("#search").on("keyup", function(){
+         var value = $(this).val().toLowerCase();
+         $("#myTable tr").filter(function(){
+            $(this).toggle($(this).text().toLocaleLowerCase().indexOf(value)>-1)
+         });
+      });
+   });
+
+</script>
+
+
+
+{% endblock %}

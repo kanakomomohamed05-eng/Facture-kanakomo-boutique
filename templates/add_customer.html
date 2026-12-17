@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="my-4">
+<h1 class="h3 text-capitalize text-center p-3 rounded bg-dark text-white mb-4"> Register a new customer </h1>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="form-row">
+        <div class="form-group col-12 col-md-5">
+            <label for="name"> Name </label>
+            <input name="name" required type="text" class="form-control" id="name"
+                placeholder="customer first and last name">
+        </div>
+
+        <div class="form-group col-12 col-md-4">
+            <label for="email"> Email </label>
+            <input name="email" required type="email" class="form-control" id="email" placeholder="customer email">
+        </div>
+
+        <div class="form-group col-12 col-md-3">
+            <label for="phone"> Phone </label>
+            <input name="phone" required type="tel" class="form-control" id="phone"
+                placeholder="customer phone number">
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group col-12 col-md-6">
+            <label for="sex">Sex</label>
+            <select name="sex" class="form-control" required id="sex">
+                <option value="" selected disabled> Choose the gender .. </option>
+                <option value="M">Male</option>
+                <option value="F">Feminine</option>
+            </select>
+        </div>
+
+        <div class="form-group col-12 col-md-6">
+            <label for="age">Age</label>
+            <select name="age" class="form-control" required id="age">
+                <option value="" selected disabled> Choose the age range .. </option>
+                <option value="0-15">0-15</option>
+                <option value="15-25">15-25</option>
+                <option value="25-35">25-35</option>
+                <option value="35-50">35-50</option>
+                <option value="50+">50+</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="form-row">
+        <div class="form-group col-12">
+            <label for="address"> Address </label>
+            <input name="address" required type="text" class="form-control" id="address"
+                placeholder="Customer address">
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group col-12 col-md-6">
+            <label for="city"> City </label>
+            <input name="city" required type="text" class="form-control" id="city" placeholder="customer city">
+        </div>
+
+        <div class="form-group col-12 col-md-6">
+            <label for="zip"> Zip code </label>
+            <input name="zip" required type="text" class="form-control" id="zip"
+                placeholder="customer zip code required">
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-mobile-full px-4"> Save</button>
+
+</form>
+</div>
+
+{% endblock content %}
