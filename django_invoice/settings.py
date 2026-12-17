@@ -52,10 +52,7 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
 
     'django.contrib.staticfiles',
-    
-    # third party apps
-     "django_celery_beat",
-    
+
     # local app 
     'fact_app',
 ]

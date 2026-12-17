@@ -2,7 +2,7 @@ import os
 
 from celery import Celery 
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'django_invoice.production')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'django_invoice.settings')
 
 app = Celery('django_invoice')
 
