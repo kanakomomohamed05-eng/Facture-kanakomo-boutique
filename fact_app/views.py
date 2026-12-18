@@ -783,6 +783,13 @@ def manifest_json(request):
         "theme_color": "#1A233A",
         "lang": "fr",
         "dir": "ltr",
+        "prefer_related_applications": False,
+        "launch_handler": {
+            "client_mode": ["navigate-existing", "auto"],
+        },
+        "edge_side_panel": {
+            "preferred_width": 440,
+        },
         "categories": ["business", "finance", "productivity"],
         "icons": [
             {
