@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 {% load static %}
-{% load i18n %} 
-<html lang="en">
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
 
 <head>
   <meta charset="UTF-8">
@@ -12,6 +13,76 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
+
+  <!-- Primary SEO Meta Tags (Google & Bing / Microsoft Edge) -->
+  <title>{% block title %}KANAKOMO E-COMMERCE | Facturation en ligne, Factures PDF &amp; Gestion Clients au Mali{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Créez, gérez et téléchargez vos factures PDF, devis proforma et reçus en ligne avec KANAKOMO E-COMMERCE (Sévaré, Mopti, Mali). Plateforme rapide, mobile et sécurisée avec messagerie directe.{% endblock %}">
+  <meta name="keywords" content="facture en ligne, logiciel facturation Mali, facture PDF, proforma, reçu, KANAKOMO E-COMMERCE, Sévaré, Mopti, gestion clients, boutique en ligne Mali">
+  <meta name="author" content="KANAKOMO E-COMMERCE">
+  <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1{% endblock %}">
+  <link rel="canonical" href="{{ SITE_URL }}{{ request.path }}">
+
+  <!-- Multilingual hreflang -->
+  <link rel="alternate" hreflang="fr" href="{{ SITE_URL }}/fr/">
+  <link rel="alternate" hreflang="en" href="{{ SITE_URL }}/en/">
+  <link rel="alternate" hreflang="x-default" href="{{ SITE_URL }}/fr/">
+
+  <!-- Open Graph (Google, Bing, Edge, WhatsApp, Facebook, LinkedIn) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KANAKOMO E-COMMERCE">
+  <meta property="og:title" content="{% block og_title %}KANAKOMO E-COMMERCE — Facturation en ligne &amp; Factures PDF{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Gérez vos factures, proformas, reçus PDF et commandes clients en ligne avec KANAKOMO E-COMMERCE (Sévaré, Mopti, Mali).{% endblock %}">
+  <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
+  <meta property="og:image" content="{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}">
+  <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}fr_FR{% endif %}">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KANAKOMO E-COMMERCE — Facturation en ligne &amp; Factures PDF">
+  <meta name="twitter:description" content="Créez et téléchargez vos factures PDF, devis proforma et reçus en ligne au Mali.">
+  <meta name="twitter:image" content="{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}">
+
+  <!-- Favicon & App Icon -->
+  <link rel="icon" type="image/jpeg" href="{% static 'images/kanakomo_logo.jpeg' %}">
+  <link rel="apple-touch-icon" href="{% static 'images/kanakomo_logo.jpeg' %}">
+
+  <!-- Schema.org JSON-LD Structured Data (Google & Bing Rich Results) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "LocalBusiness",
+        "name": "KANAKOMO E-COMMERCE",
+        "url": "{{ SITE_URL }}",
+        "logo": "{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}",
+        "image": "{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}",
+        "email": "kanakomomohamed05@gmail.com",
+        "telephone": "+223 76 21 32 90",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Sévaré",
+          "addressRegion": "Mopti",
+          "addressCountry": "ML"
+        }
+      },
+      {
+        "@type": "WebApplication",
+        "name": "KANAKOMO E-COMMERCE Facturation",
+        "url": "{{ SITE_URL }}",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, Android, iOS, Windows",
+        "inLanguage": ["fr", "en"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "XOF"
+        }
+      }
+    ]
+  }
+  </script>
+
   <!-- bootstrap -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
     integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
@@ -19,10 +90,8 @@
   <link rel="stylesheet" href="{% static 'style.css' %}">
 
   <!-- jquery -->
-
   <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM="
     crossorigin="anonymous"></script>
-  <title>Facture</title>
 </head>
 
 <body class="d-flex flex-column min-vh-100">

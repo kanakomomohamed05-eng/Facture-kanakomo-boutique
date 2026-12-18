@@ -34,10 +34,12 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in config(
         "CSRF_TRUSTED_ORIGINS",
-        default="https://*.vercel.app,http://127.0.0.1:8000,http://localhost:8000",
+        default="https://facture-kanakomo-boutique.com,https://www.facture-kanakomo-boutique.com,https://*.vercel.app,http://127.0.0.1:8000,http://localhost:8000",
     ).split(",")
     if origin.strip()
 ]
+
+SITE_URL = config('SITE_URL', default='https://facture-kanakomo-boutique.com').rstrip('/')
 
 
 
@@ -139,7 +141,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/4.1/topics/i18n/
 
-LANGUAGE_CODE = 'en'
+LANGUAGE_CODE = 'fr'
 
 TIME_ZONE = 'UTC'
 

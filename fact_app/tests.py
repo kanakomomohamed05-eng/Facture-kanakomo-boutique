@@ -162,3 +162,18 @@ class FactAppViewsTest(TestCase):
         # Logout works
         r_logout = user_client.post(reverse('logout'))
         self.assertEqual(r_logout.status_code, 302)
+
+    def test_seo_landing_robots_and_sitemap(self):
+        anon = Client()
+        r_landing = anon.get('/fr/')
+        self.assertEqual(r_landing.status_code, 200)
+        self.assertContains(r_landing, 'https://facture-kanakomo-boutique.com')
+        self.assertContains(r_landing, 'application/ld+json')
+
+        r_robots = anon.get('/robots.txt')
+        self.assertEqual(r_robots.status_code, 200)
+        self.assertContains(r_robots, 'Sitemap: https://facture-kanakomo-boutique.com/sitemap.xml')
+
+        r_sitemap = anon.get('/sitemap.xml')
+        self.assertEqual(r_sitemap.status_code, 200)
+        self.assertContains(r_sitemap, 'https://facture-kanakomo-boutique.com/fr/')

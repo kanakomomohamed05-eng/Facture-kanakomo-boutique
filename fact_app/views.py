@@ -130,10 +130,11 @@ def user_logout(request):
     return redirect('login')
 
 
-class HomeView(LoginRequiredMixin, View):
-    """ Main view (admin sees all invoices; normal users see their own) """
+class HomeView(View):
+    """ Main view: public SEO landing page for visitors; invoices dashboard for logged-in users """
 
     template_name = 'index.html'
+    landing_template_name = 'landing.html'
 
     def _get_invoices(self, user):
         qs = Invoice.objects.select_related('customer', 'save_by').all().order_by('-invoice_date_time')
@@ -142,6 +143,8 @@ class HomeView(LoginRequiredMixin, View):
         return qs
 
     def get(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return render(request, self.landing_template_name)
         items = pagination(request, self._get_invoices(request.user))
         context = {
             'invoices': items,
@@ -149,6 +152,8 @@ class HomeView(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
     def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('login')
         # modify an invoice
         if request.POST.get('id_modified'):
             paid = request.POST.get('modified')
@@ -576,3 +581,60 @@ def messages_unread_api(request):
         'unread_count': unread_count,
         'latest': latest_data,
     })
+
+
+def robots_txt(request):
+    """ robots.txt for Googlebot, Bingbot (Microsoft Edge), and other search engines """
+    site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /fr/",
+        "Allow: /en/",
+        "Allow: /fr/login",
+        "Allow: /fr/register",
+        "Allow: /en/login",
+        "Allow: /en/register",
+        "Disallow: /admin/",
+        "Disallow: /fr/messages",
+        "Disallow: /en/messages",
+        "Disallow: /fr/add-customer",
+        "Disallow: /en/add-customer",
+        "Disallow: /fr/add-invoice",
+        "Disallow: /en/add-invoice",
+        "Disallow: /fr/view-invoice/",
+        "Disallow: /en/view-invoice/",
+        "Disallow: /fr/invoice-pdf/",
+        "Disallow: /en/invoice-pdf/",
+        "",
+        f"Sitemap: {site_url}/sitemap.xml",
+    ]
+    return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
+
+
+def sitemap_xml(request):
+    """ Multilingual XML Sitemap for Google Search Console & Bing Webmaster Tools """
+    site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
+    today = datetime.date.today().isoformat()
+    pages = [
+        ("/fr/", "/en/", "weekly", "1.0"),
+        ("/fr/register", "/en/register", "monthly", "0.8"),
+        ("/fr/login", "/en/login", "monthly", "0.7"),
+    ]
+    xml_parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ]
+    for fr_path, en_path, freq, prio in pages:
+        for path in (fr_path, en_path):
+            xml_parts.append("  <url>")
+            xml_parts.append(f"    <loc>{site_url}{path}</loc>")
+            xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="fr" href="{site_url}{fr_path}" />')
+            xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="en" href="{site_url}{en_path}" />')
+            xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{site_url}{fr_path}" />')
+            xml_parts.append(f"    <lastmod>{today}</lastmod>")
+            xml_parts.append(f"    <changefreq>{freq}</changefreq>")
+            xml_parts.append(f"    <priority>{prio}</priority>")
+            xml_parts.append("  </url>")
+    xml_parts.append("</urlset>")
+    return HttpResponse("\n".join(xml_parts), content_type="application/xml; charset=utf-8")

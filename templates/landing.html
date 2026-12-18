@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}KANAKOMO E-COMMERCE | Facturation en ligne, Factures PDF &amp; Boutique au Mali{% endblock %}
+{% block meta_description %}Plateforme officielle KANAKOMO E-COMMERCE (Sévaré, Mopti, Mali) : créez vos factures PDF, devis proforma, reçus, gérez vos clients et échangez en direct avec la boutique sur mobile et ordinateur.{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5 text-center">
+  <img src="{% static 'images/kanakomo_logo.jpeg' %}" alt="Logo KANAKOMO E-COMMERCE Sévaré Mali"
+       class="img-fluid rounded shadow mb-4" style="max-width: 170px;" width="170" height="170">
+
+  <h1 class="h2 font-weight-bold text-white mb-3">
+    KANAKOMO E-COMMERCE &mdash; Facturation en ligne &amp; Factures PDF
+  </h1>
+  <p class="lead mx-auto mb-4" style="max-width: 720px; color: #cbd5e1;">
+    Commandez vos produits, recevez vos <strong>factures PDF</strong>, <strong>factures proforma</strong> et
+    <strong>reçus</strong> instantanément, et discutez en temps réel avec notre boutique basée à
+    <strong>Sévaré, Mopti (Mali)</strong>.
+  </p>
+
+  <div class="d-flex flex-column flex-sm-row justify-content-center" style="gap: 0.75rem;">
+    <a href="{% url 'register' %}" class="btn btn-primary btn-lg px-4">Créer un compte gratuit</a>
+    <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4">Se connecter</a>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="row">
+    <article class="col-12 col-md-4 mb-3">
+      <div class="card h-100 p-3">
+        <h2 class="h5 text-white font-weight-bold mb-2">Factures &amp; Reçus PDF instantanés</h2>
+        <p class="mb-0" style="color: #cbd5e1;">
+          Téléchargez et imprimez vos factures officielles KANAKOMO E-COMMERCE en format PDF haute qualité depuis Android, iPhone, tablette ou PC Windows.
+        </p>
+      </div>
+    </article>
+
+    <article class="col-12 col-md-4 mb-3">
+      <div class="card h-100 p-3">
+        <h2 class="h5 text-white font-weight-bold mb-2">Messagerie en direct avec la boutique</h2>
+        <p class="mb-0" style="color: #cbd5e1;">
+          Envoyez vos demandes de produits (riz, huile, marchandises) et recevez votre facture directement dans le chat en temps réel avec notifications automatiques.
+        </p>
+      </div>
+    </article>
+
+    <article class="col-12 col-md-4 mb-3">
+      <div class="card h-100 p-3">
+        <h2 class="h5 text-white font-weight-bold mb-2">Gestion sécurisée de vos factures</h2>
+        <p class="mb-0" style="color: #cbd5e1;">
+          Chaque client dispose de son espace privé sécurisé pour suivre l'historique de ses factures payées, proformas et reçus à tout moment.
+        </p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="py-3 pb-5">
+  <div class="card p-4 text-center">
+    <h2 class="h5 text-white font-weight-bold mb-2">Contact &amp; Localisation &mdash; KANAKOMO E-COMMERCE</h2>
+    <p class="mb-1" style="color: #cbd5e1;">Région de Mopti, Commune de Sévaré, Mali</p>
+    <p class="mb-1" style="color: #cbd5e1;">
+      Tél : +223 76 21 32 90 &bull; +223 76 42 30 64 &bull; +223 70 55 37 66 &bull; +223 64 27 29 18
+    </p>
+    <p class="mb-0">
+      Email : <a href="mailto:kanakomomohamed05@gmail.com" class="text-info">kanakomomohamed05@gmail.com</a>
+    </p>
+  </div>
+</section>
+{% endblock content %}
