@@ -95,7 +95,7 @@
                 </div>
                 {% endif %}
                 {% if msg.audio_data %}
-                <div class="my-1">
+                <div class="voice-player-wrap">
                   <audio controls preload="metadata" class="voice-audio" src="{{ msg.audio_data }}"></audio>
                 </div>
                 {% endif %}
@@ -256,7 +256,7 @@
       }
       var audioHtml = '';
       if (msg.audio_data && msg.audio_data.indexOf('data:audio/') === 0) {
-        audioHtml = '<div class="my-1"><audio controls preload="metadata" class="voice-audio" src="' + msg.audio_data + '"></audio></div>';
+        audioHtml = '<div class="voice-player-wrap"><audio controls preload="metadata" class="voice-audio" src="' + msg.audio_data + '"></audio></div>';
       }
       var bodyHtml = msg.body
         ? '<div style="white-space: pre-wrap;">' + escapeHtml(msg.body) + '</div>' +
