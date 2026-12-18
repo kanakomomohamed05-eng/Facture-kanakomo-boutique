@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Hors ligne | KANAKOMO E-COMMERCE{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center my-5">
+  <div class="col-12 col-md-7">
+    <div class="card p-4 text-center">
+      <div style="font-size: 3rem;">&#128225;</div>
+      <h1 class="h4 text-white font-weight-bold mt-2 mb-3">Pas de connexion Internet</h1>
+      <p style="color: #cbd5e1;">
+        Vérifiez votre connexion Wi-Fi ou données mobiles puis réessayez pour accéder à vos factures et messages KANAKOMO E-COMMERCE.
+      </p>
+      <button type="button" onclick="window.location.reload();" class="btn btn-primary px-4 mt-2">
+        &#128260; Réessayer
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock content %}

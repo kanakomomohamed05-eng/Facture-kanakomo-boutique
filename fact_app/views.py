@@ -719,6 +719,8 @@ def robots_txt(request):
         "Allow: /fr/register",
         "Allow: /en/login",
         "Allow: /en/register",
+        "Allow: /fr/privacy",
+        "Allow: /en/privacy",
         "Disallow: /admin/",
         "Disallow: /fr/messages",
         "Disallow: /en/messages",
@@ -744,6 +746,7 @@ def sitemap_xml(request):
         ("/fr/", "/en/", "weekly", "1.0"),
         ("/fr/register", "/en/register", "monthly", "0.8"),
         ("/fr/login", "/en/login", "monthly", "0.7"),
+        ("/fr/privacy", "/en/privacy", "yearly", "0.5"),
     ]
     xml_parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -762,3 +765,141 @@ def sitemap_xml(request):
             xml_parts.append("  </url>")
     xml_parts.append("</urlset>")
     return HttpResponse("\n".join(xml_parts), content_type="application/xml; charset=utf-8")
+
+
+def manifest_json(request):
+    """ Web App Manifest for Android, iOS, PWABuilder, and Google Play Store (TWA) """
+    data = {
+        "id": "/",
+        "name": "KANAKOMO E-COMMERCE - Facturation",
+        "short_name": "KANAKOMO",
+        "description": "Facturation en ligne, factures PDF, devis proforma, reçus et messagerie vocale en direct — KANAKOMO E-COMMERCE (Sévaré, Mopti, Mali).",
+        "start_url": "/fr/",
+        "scope": "/",
+        "display": "standalone",
+        "display_override": ["standalone", "minimal-ui"],
+        "orientation": "portrait-primary",
+        "background_color": "#0f172a",
+        "theme_color": "#1A233A",
+        "lang": "fr",
+        "dir": "ltr",
+        "categories": ["business", "finance", "productivity"],
+        "icons": [
+            {
+                "src": "/static/images/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": "/static/images/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": "/static/images/icon-512-maskable.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
+        ],
+        "shortcuts": [
+            {
+                "name": "Nouvelle facture",
+                "short_name": "Facture",
+                "url": "/fr/add-invoice",
+                "icons": [{"src": "/static/images/icon-192.png", "sizes": "192x192"}],
+            },
+            {
+                "name": "Messages en direct",
+                "short_name": "Messages",
+                "url": "/fr/messages",
+                "icons": [{"src": "/static/images/icon-192.png", "sizes": "192x192"}],
+            },
+        ],
+    }
+    return JsonResponse(data, content_type="application/manifest+json; charset=utf-8")
+
+
+def service_worker_js(request):
+    """ Service Worker enabling installable PWA + offline fallback for Google Play TWA """
+    sw_code = """const CACHE_NAME = 'kanakomo-facture-v1';
+const OFFLINE_URL = '/offline';
+const PRECACHE_ASSETS = [
+  OFFLINE_URL,
+  '/static/style.css',
+  '/static/images/icon-192.png',
+  '/static/images/icon-512.png',
+  '/static/images/kanakomo_logo.jpeg'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/messages/api/') || url.pathname.includes('/invoice-pdf/')) return;
+
+  if (url.pathname.startsWith('/static/')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => cached || fetch(event.request))
+    );
+    return;
+  }
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match(OFFLINE_URL))
+    );
+  }
+});
+"""
+    response = HttpResponse(sw_code, content_type="application/javascript; charset=utf-8")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+def assetlinks_json(request):
+    """ Digital Asset Links for Google Play Trusted Web Activity (full-screen Android app) """
+    package_name = os.environ.get("ANDROID_PACKAGE_NAME", "com.kanakomo.facture").strip()
+    fingerprints_raw = os.environ.get("ANDROID_SHA256_FINGERPRINT", "").strip()
+    fingerprints = [f.strip() for f in fingerprints_raw.split(",") if f.strip()]
+
+    payload = []
+    if fingerprints:
+        payload.append({
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": package_name,
+                "sha256_cert_fingerprints": fingerprints,
+            },
+        })
+    return JsonResponse(payload, safe=False)
+
+
+def offline_view(request):
+    """ Friendly French offline fallback page for installed PWA / Android app """
+    return render(request, 'offline.html')
+
+
+def privacy_policy_view(request):
+    """ Privacy Policy page required by Google Play Store """
+    return render(request, 'privacy.html')

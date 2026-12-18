@@ -17,4 +17,5 @@ urlpatterns = [
     path('messages/api/typing', views.messages_typing_api, name='messages-typing'),
     path('messages/api/typing/<int:user_id>', views.messages_typing_api, name='messages-typing-thread'),
     path('messages/api/unread', views.messages_unread_api, name='messages-unread'),
+    path('privacy', views.privacy_policy_view, name='privacy'),
 ]

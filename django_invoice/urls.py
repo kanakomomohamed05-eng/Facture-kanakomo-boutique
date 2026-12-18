@@ -5,12 +5,23 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.conf.urls.i18n import i18n_patterns
 
-from fact_app.views import robots_txt, sitemap_xml
+from fact_app.views import (
+    assetlinks_json,
+    manifest_json,
+    offline_view,
+    robots_txt,
+    service_worker_js,
+    sitemap_xml,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('robots.txt', robots_txt, name='robots-txt'),
     path('sitemap.xml', sitemap_xml, name='sitemap-xml'),
+    path('manifest.json', manifest_json, name='manifest-json'),
+    path('sw.js', service_worker_js, name='service-worker-js'),
+    path('.well-known/assetlinks.json', assetlinks_json, name='assetlinks-json'),
+    path('offline', offline_view, name='offline'),
 ]
 
 urlpatterns += i18n_patterns(
