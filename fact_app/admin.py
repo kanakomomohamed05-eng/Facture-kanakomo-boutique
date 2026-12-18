@@ -20,6 +20,7 @@ admin.site.register(Customer, AdminCustomer)
 admin.site.register(Invoice, AdminInvoice)
 admin.site.register(Article)
 admin.site.register(SupportMessage, AdminSupportMessage)
+admin.site.register(UserPresence)
 
 admin.site.site_title = _("HOOYIA INVOICE SYSTEM")
 admin.site.site_header = _("HOOYIA INVOICE SYSTEM")

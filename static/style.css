@@ -175,6 +175,54 @@ a, button, .btn, .badge {
     color: #9fb0d1 !important;
 }
 
+.presence-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.presence-dot-online {
+    background-color: #22c55e;
+    box-shadow: 0 0 6px #22c55e;
+}
+
+.presence-dot-offline {
+    background-color: #94a3b8;
+}
+
+.read-receipt {
+    font-size: 0.76rem;
+    margin-left: 6px;
+    font-weight: 600;
+}
+
+.read-seen {
+    color: #7dd3fc;
+}
+
+.read-sent {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.voice-audio {
+    width: 100%;
+    min-width: 220px;
+    max-width: 300px;
+    height: 38px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.recording-bar {
+    background: rgba(220, 38, 38, 0.18);
+    border: 1px solid #ef4444;
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+}
+
 /* Tablet & Mobile touch ergonomics (iOS Safari + Android Chrome) */
 @media (max-width: 991.98px) {
     /* Prevent iOS Safari automatic zoom when tapping inputs */

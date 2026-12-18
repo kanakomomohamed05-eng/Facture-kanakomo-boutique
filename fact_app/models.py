@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -118,8 +119,10 @@ class SupportMessage(models.Model):
     recipient = models.ForeignKey(User, related_name='received_support_messages', on_delete=models.CASCADE)
     invoice = models.ForeignKey(Invoice, null=True, blank=True, on_delete=models.SET_NULL)
     subject = models.CharField(max_length=150, blank=True, default='')
-    body = models.TextField(max_length=2000)
+    body = models.TextField(max_length=2000, blank=True, default='')
+    audio_data = models.TextField(blank=True, default='')
     is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -129,6 +132,27 @@ class SupportMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username} -> {self.recipient.username} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class UserPresence(models.Model):
+    """ Tracks online/offline status for users and admin """
+
+    user = models.OneToOneField(User, related_name='presence', on_delete=models.CASCADE)
+    last_seen = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'User Presence'
+        verbose_name_plural = 'User Presences'
+
+    @property
+    def is_online(self):
+        if not self.last_seen:
+            return False
+        return (timezone.now() - self.last_seen).total_seconds() <= 35
+
+    def __str__(self):
+        status = 'Online' if self.is_online else 'Offline'
+        return f"{self.user.username} ({status})"
 
         
 

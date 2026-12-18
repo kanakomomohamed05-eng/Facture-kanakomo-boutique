@@ -22,7 +22,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 from xhtml2pdf import pisa
 
-from .models import Article, Customer, Invoice, SupportMessage
+from .models import Article, Customer, Invoice, SupportMessage, UserPresence
 from .utils import get_invoice, pagination
 
 
@@ -398,14 +398,25 @@ class MessagesView(LoginRequiredMixin, View):
             if selected_user:
                 SupportMessage.objects.filter(
                     sender=selected_user, recipient=request.user, is_read=False
-                ).update(is_read=True)
+                ).update(is_read=True, read_at=timezone.now())
                 thread = self._get_thread(request.user, selected_user)
                 user_invoices = Invoice.objects.select_related('customer').order_by('-invoice_date_time')[:30]
 
+            presence_map = _get_presence_map([u.pk for u in users_list])
+            users_with_presence = []
+            for u in users_list:
+                p = presence_map.get(u.pk, {'is_online': False, 'last_seen': ''})
+                u.is_online = p['is_online']
+                u.last_seen_str = p['last_seen']
+                users_with_presence.append(u)
+
+            selected_presence = _get_presence_info(selected_user) if selected_user else None
+
             return {
                 'is_admin_inbox': True,
-                'users_list': users_list,
+                'users_list': users_with_presence,
                 'selected_user': selected_user,
+                'selected_presence': selected_presence,
                 'thread': thread,
                 'user_invoices': user_invoices,
             }
@@ -415,28 +426,47 @@ class MessagesView(LoginRequiredMixin, View):
             if admin_user:
                 SupportMessage.objects.filter(
                     sender=admin_user, recipient=request.user, is_read=False
-                ).update(is_read=True)
+                ).update(is_read=True, read_at=timezone.now())
                 thread = self._get_thread(request.user, admin_user)
 
             user_invoices = Invoice.objects.filter(save_by=request.user).order_by('-invoice_date_time')[:20]
+            selected_presence = _get_presence_info(admin_user) if admin_user else None
             return {
                 'is_admin_inbox': False,
                 'admin_user': admin_user,
                 'selected_user': admin_user,
+                'selected_presence': selected_presence,
                 'thread': thread,
                 'user_invoices': user_invoices,
             }
 
     def get(self, request, user_id=None, *args, **kwargs):
+        _touch_presence(request.user)
         context = self._build_context(request, user_id=user_id)
         return render(request, self.template_name, context)
 
     def post(self, request, user_id=None, *args, **kwargs):
+        _touch_presence(request.user)
         body = request.POST.get('body', '').strip()
         subject = request.POST.get('subject', '').strip()
         invoice_id = request.POST.get('invoice_id', '').strip()
+        audio_data = request.POST.get('audio_data', '').strip()
 
-        if not body:
+        if audio_data:
+            if not audio_data.startswith('data:audio/') or ';base64,' not in audio_data:
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'ok': False, 'error': 'Format audio invalide.'}, status=400)
+                messages.error(request, "Format audio invalide.")
+                return redirect('messages')
+            if len(audio_data) > 2_500_000:
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'ok': False, 'error': 'Audio trop volumineux (max 60s).'}, status=400)
+                messages.error(request, "Audio trop volumineux.")
+                return redirect('messages')
+
+        if not body and not audio_data:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'ok': False, 'error': 'Le message ne peut pas être vide.'}, status=400)
             messages.error(request, "Le message ne peut pas être vide.")
             if request.user.is_superuser and user_id:
                 return redirect('messages-thread', user_id=user_id)
@@ -448,6 +478,8 @@ class MessagesView(LoginRequiredMixin, View):
         else:
             recipient = self._get_admin_user()
             if recipient is None:
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({'ok': False, 'error': 'Aucun administrateur disponible.'}, status=400)
                 messages.error(request, "Aucun administrateur disponible pour le moment.")
                 return redirect('messages')
 
@@ -463,6 +495,7 @@ class MessagesView(LoginRequiredMixin, View):
             recipient=recipient,
             subject=subject,
             body=body,
+            audio_data=audio_data,
             invoice=invoice_obj,
         )
 
@@ -477,6 +510,36 @@ class MessagesView(LoginRequiredMixin, View):
         if request.user.is_superuser:
             return redirect('messages-thread', user_id=recipient.pk)
         return redirect('messages')
+
+
+def _touch_presence(user):
+    if user and user.is_authenticated:
+        UserPresence.objects.update_or_create(
+            user=user,
+            defaults={'last_seen': timezone.now()},
+        )
+
+
+def _get_presence_info(user):
+    if not user:
+        return {'is_online': False, 'last_seen': ''}
+    pres = UserPresence.objects.filter(user=user).first()
+    if not pres:
+        return {'is_online': False, 'last_seen': ''}
+    return {
+        'is_online': pres.is_online,
+        'last_seen': timezone.localtime(pres.last_seen).strftime('%d/%m/%Y %H:%M') if pres.last_seen else '',
+    }
+
+
+def _get_presence_map(user_ids):
+    result = {}
+    for pres in UserPresence.objects.filter(user_id__in=user_ids):
+        result[pres.user_id] = {
+            'is_online': pres.is_online,
+            'last_seen': timezone.localtime(pres.last_seen).strftime('%d/%m/%Y %H:%M') if pres.last_seen else '',
+        }
+    return result
 
 
 def _serialize_support_message(msg, current_user):
@@ -494,7 +557,10 @@ def _serialize_support_message(msg, current_user):
         'is_admin': msg.sender.is_superuser,
         'is_mine': msg.sender_id == current_user.id,
         'subject': msg.subject or '',
-        'body': msg.body,
+        'body': msg.body or '',
+        'audio_data': msg.audio_data or '',
+        'is_read': msg.is_read,
+        'read_at': timezone.localtime(msg.read_at).strftime('%H:%M') if msg.read_at else '',
         'created_at': timezone.localtime(msg.created_at).strftime('%d/%m/%Y %H:%M'),
         'invoice': invoice_data,
     }
@@ -502,7 +568,8 @@ def _serialize_support_message(msg, current_user):
 
 @login_required
 def messages_poll_api(request, user_id=None):
-    """ Return new messages in the active thread + live unread counts (no page reload) """
+    """ Return new messages, live read receipts, and online/offline presence """
+    _touch_presence(request.user)
     try:
         after_id = int(request.GET.get('after', '0'))
     except ValueError:
@@ -516,7 +583,15 @@ def messages_poll_api(request, user_id=None):
         selected_user = User.objects.filter(is_superuser=True).order_by('id').first()
 
     new_messages = []
+    read_ids = []
+    partner_presence = {'is_online': False, 'last_seen': ''}
+
     if selected_user:
+        # Mark incoming messages in this open thread as read FIRST
+        SupportMessage.objects.filter(
+            sender=selected_user, recipient=request.user, is_read=False
+        ).update(is_read=True, read_at=timezone.now())
+
         qs = (
             SupportMessage.objects.select_related('sender', 'recipient', 'invoice')
             .filter(
@@ -528,16 +603,21 @@ def messages_poll_api(request, user_id=None):
         )
         new_messages = [_serialize_support_message(m, request.user) for m in qs]
 
-        # Mark incoming messages in this open thread as read
-        SupportMessage.objects.filter(
-            sender=selected_user, recipient=request.user, is_read=False
-        ).update(is_read=True)
+        # Return IDs of messages sent by current user that recipient has read ("Vu")
+        read_ids = list(
+            SupportMessage.objects.filter(
+                sender=request.user, recipient=selected_user, is_read=True
+            ).values_list('id', flat=True)
+        )
+
+        partner_presence = _get_presence_info(selected_user)
 
     total_unread = SupportMessage.objects.filter(
         recipient=request.user, is_read=False
     ).count()
 
     users_unread = {}
+    users_online = {}
     if request.user.is_superuser:
         rows = (
             SupportMessage.objects.filter(recipient=request.user, is_read=False)
@@ -546,16 +626,24 @@ def messages_poll_api(request, user_id=None):
         )
         users_unread = {str(r['sender_id']): r['cnt'] for r in rows}
 
+        all_user_ids = list(User.objects.filter(is_superuser=False).values_list('id', flat=True))
+        pmap = _get_presence_map(all_user_ids)
+        users_online = {str(uid): pmap.get(uid, {}).get('is_online', False) for uid in all_user_ids}
+
     return JsonResponse({
         'messages': new_messages,
+        'read_ids': read_ids,
+        'partner_presence': partner_presence,
         'total_unread': total_unread,
         'users_unread': users_unread,
+        'users_online': users_online,
     })
 
 
 @login_required
 def messages_unread_api(request):
-    """ Lightweight global notification poll for navbar badge & toast alerts """
+    """ Lightweight global notification + presence heartbeat """
+    _touch_presence(request.user)
     unread_qs = (
         SupportMessage.objects.select_related('sender')
         .filter(recipient=request.user, is_read=False)
@@ -570,10 +658,16 @@ def messages_unread_api(request):
             if request.user.is_superuser
             else reverse('messages')
         )
+        if latest.body:
+            preview = (latest.body[:70] + '...') if len(latest.body) > 70 else latest.body
+        elif latest.audio_data:
+            preview = "🎤 Message vocal"
+        else:
+            preview = "Nouveau message"
         latest_data = {
             'id': latest.pk,
             'sender': latest.sender.username,
-            'preview': (latest.body[:70] + '...') if len(latest.body) > 70 else latest.body,
+            'preview': preview,
             'url': thread_url,
         }
 
