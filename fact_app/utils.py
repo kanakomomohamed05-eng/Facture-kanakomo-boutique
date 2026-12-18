@@ -1,4 +1,5 @@
 from django.core.paginator import (Paginator, EmptyPage, PageNotAnInteger)
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from .models import Invoice
@@ -26,10 +27,14 @@ def pagination(request, invoices):
 
 
 def get_invoice(pk, user=None):
-    """ get invoice function (scoped to user unless superuser) """
+    """ get invoice function (scoped to creator, message recipient, or superuser) """
     qs = Invoice.objects.select_related('customer', 'save_by')
     if user is not None and not user.is_superuser:
-        qs = qs.filter(save_by=user)
+        qs = qs.filter(
+            Q(save_by=user)
+            | Q(supportmessage__recipient=user)
+            | Q(supportmessage__sender=user)
+        ).distinct()
 
     obj = get_object_or_404(qs, pk=pk)
 

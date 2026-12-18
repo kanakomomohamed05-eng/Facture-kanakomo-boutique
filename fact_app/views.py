@@ -394,7 +394,7 @@ class MessagesView(LoginRequiredMixin, View):
                     sender=selected_user, recipient=request.user, is_read=False
                 ).update(is_read=True)
                 thread = self._get_thread(request.user, selected_user)
-                user_invoices = Invoice.objects.filter(save_by=selected_user).order_by('-invoice_date_time')[:20]
+                user_invoices = Invoice.objects.select_related('customer').order_by('-invoice_date_time')[:30]
 
             return {
                 'is_admin_inbox': True,

@@ -66,9 +66,12 @@
                 <div class="small font-weight-bold text-info mb-1">Objet : {{ msg.subject }}</div>
                 {% endif %}
                 {% if msg.invoice %}
-                <div class="small mb-1">
-                  <a href="{% url 'view-invoice' pk=msg.invoice.pk %}" class="badge badge-light text-dark">
-                    Facture #00{{ msg.invoice.pk }} ({{ msg.invoice.get_total }} FCFA)
+                <div class="small mb-2 d-flex flex-wrap" style="gap: 0.35rem;">
+                  <a href="{% url 'view-invoice' pk=msg.invoice.pk %}" class="badge badge-light text-dark p-2">
+                    Voir Facture #00{{ msg.invoice.pk }} ({{ msg.invoice.get_total }} FCFA)
+                  </a>
+                  <a href="{% url 'invoice-pdf' pk=msg.invoice.pk %}" class="badge badge-success p-2">
+                    Télécharger PDF
                   </a>
                 </div>
                 {% endif %}
