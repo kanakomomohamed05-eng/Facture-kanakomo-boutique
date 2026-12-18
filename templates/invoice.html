@@ -16,11 +16,15 @@
     						<div class="row gutters">
     							<div class="col-12">
     								<div class="custom-actions-btns mb-4">
-    									<a href="{% url 'invoice-pdf' pk=obj.pk %}" class="btn btn-primary">
-    										<i class="icon-download"></i> Download PDF
+    									<button type="button" class="btn btn-info"
+    										data-speak-click="Facture numéro {{ obj.id }}, client {{ obj.customer.name }}, montant total {{ obj.get_total }} francs CFA, statut {% if obj.paid %}payée{% else %}non payée{% endif %}.">
+    										&#128266; Écouter
+    									</button>
+    									<a href="{% url 'invoice-pdf' pk=obj.pk %}" class="btn btn-primary" data-speak="Télécharger la facture en PDF">
+    										&#128196; Download PDF
     									</a>
-    									<a href="#" onclick="window.print(); return false;" class="btn btn-secondary">
-    										<i class="icon-printer"></i> Print
+    									<a href="#" onclick="window.print(); return false;" class="btn btn-secondary" data-speak="Imprimer la facture">
+    										&#128424;&#65039; Print
     									</a>
     								</div>
     							</div>

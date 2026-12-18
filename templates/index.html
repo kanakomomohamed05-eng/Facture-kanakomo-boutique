@@ -7,15 +7,46 @@
 
 {% block content %}
 <div class="my-4">
+   <!-- Modern KPI summary cards -->
+   <div class="row mb-4">
+      <div class="col-12 col-sm-4 mb-2 mb-sm-0">
+         <div class="kpi-card" data-speak="Nombre total de factures : {{ total_invoices_count }}">
+            <div>
+               <div class="kpi-label">Factures</div>
+               <div class="kpi-value">{{ total_invoices_count }}</div>
+            </div>
+            <div class="kpi-icon">&#129534;</div>
+         </div>
+      </div>
+      <div class="col-6 col-sm-4">
+         <div class="kpi-card" data-speak="Factures payées : {{ paid_invoices_count }}">
+            <div>
+               <div class="kpi-label">Payées</div>
+               <div class="kpi-value text-success">{{ paid_invoices_count }}</div>
+            </div>
+            <div class="kpi-icon">&#9989;</div>
+         </div>
+      </div>
+      <div class="col-6 col-sm-4">
+         <div class="kpi-card" data-speak="Factures en attente de paiement : {{ unpaid_invoices_count }}">
+            <div>
+               <div class="kpi-label">Non payées</div>
+               <div class="kpi-value text-warning">{{ unpaid_invoices_count }}</div>
+            </div>
+            <div class="kpi-icon">&#9203;</div>
+         </div>
+      </div>
+   </div>
+
    <div class="row justify-content-between">
       <div class="col-12 col-md-5 mb-2 mb-md-0">
-         <a href="{% url 'add-invoice' %}" class="btn btn-primary btn-block">
-            {% trans 'Register a new invoice' %}
+         <a href="{% url 'add-invoice' %}" class="btn btn-primary btn-block" data-speak="Créer une nouvelle facture">
+            &#128196; {% trans 'Register a new invoice' %}
          </a>
       </div>
       <div class="col-12 col-md-5">
-         <a href="{% url 'add-customer' %}" class="btn btn-primary btn-block">
-            {% trans 'Register a new customer' %}
+         <a href="{% url 'add-customer' %}" class="btn btn-outline-info btn-block" data-speak="Enregistrer un nouveau client">
+            &#128100; {% trans 'Register a new customer' %}
          </a>
       </div>
    </div>
@@ -58,18 +89,21 @@
             <td class="text-nowrap" data-label="Type">{{facture.get_invoice_type_display }}</td>
             <td data-label="Actions">
                <div class="action-btns">
-                  <a href="{% url 'view-invoice' pk=facture.pk %}" title="Detail" class="badge text-white bg-success">{% trans 'View' %}</a>
+                  <button type="button" class="badge text-white bg-primary" title="Écouter la facture"
+                     data-speak-click="Facture numéro {{ facture.pk }}, client {{ facture.customer.name }}, montant total {{ facture.get_total }} francs CFA, statut {% if facture.paid %}payée{% else %}non payée{% endif %}.">&#128266;</button>
 
-                  <a href="{% url 'invoice-pdf' pk=facture.pk %}" title="PDF" class="badge text-white bg-info">PDF</a>
+                  <a href="{% url 'view-invoice' pk=facture.pk %}" title="Detail" class="badge text-white bg-success" data-speak="Voir la facture numéro {{ facture.pk }}">&#128065;&#65039; {% trans 'View' %}</a>
+
+                  <a href="{% url 'invoice-pdf' pk=facture.pk %}" title="PDF" class="badge text-white bg-info" data-speak="Télécharger le PDF de la facture numéro {{ facture.pk }}">&#128196; PDF</a>
 
                   <button type="button" data-toggle="modal" data-target="#supprimer"
                      class="badge text-white bg-danger btn-invoice-sup" title="Supprimer" data-id="{{ facture.pk }}"
-                     data-customer="{{facture.customer.name}}">{% trans 'Delete' %}
+                     data-customer="{{facture.customer.name}}" data-speak="Supprimer la facture numéro {{ facture.pk }}">&#128465;&#65039; {% trans 'Delete' %}
                   </button>
 
                   <button type="button" data-toggle="modal" title="Modifier" data-target="#modifier"
                      data-id="{{facture.pk}}" data-customer="{{facture.customer.name}}" data-paid="{{facture.paid}}"
-                     class="badge text-dark bg-warning btn-invoice-mod">{% trans 'Modify' %}
+                     class="badge text-dark bg-warning btn-invoice-mod" data-speak="Modifier le statut de paiement">&#9999;&#65039; {% trans 'Modify' %}
                   </button>
                </div>
             </td>

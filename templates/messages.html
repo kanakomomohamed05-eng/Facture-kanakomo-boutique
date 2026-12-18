@@ -101,6 +101,9 @@
                 {% endif %}
                 {% if msg.body %}
                 <div style="white-space: pre-wrap;">{{ msg.body }}</div>
+                <div class="mt-1">
+                  <button type="button" class="btn-speak" data-speak-click="Message de {{ msg.sender.username }} : {{ msg.body }}">&#128266; Écouter</button>
+                </div>
                 {% endif %}
                 <div class="small mt-1 opacity-75 text-right">
                   {{ msg.created_at|date:"d/m/Y H:i" }}
@@ -123,6 +126,7 @@
         </div>
 
         {% if selected_user %}
+        <div id="typingIndicator" class="typing-indicator d-none">&#9997;&#65039; {{ selected_user.username }} est en train d'écrire...</div>
         <div class="card-footer bg-dark border-top border-secondary">
           <form method="post" id="chatForm" action="{% if is_admin_inbox %}{% url 'messages-thread' user_id=selected_user.pk %}{% else %}{% url 'messages' %}{% endif %}">
             {% csrf_token %}
@@ -163,8 +167,9 @@
             <div id="voiceError" class="small text-warning mb-2 d-none"></div>
 
             <div class="d-flex flex-wrap" style="gap: 0.5rem;">
-              <button type="submit" id="chatSubmitBtn" class="btn btn-primary px-4">Envoyer</button>
-              <button type="button" id="btnRecordVoice" class="btn btn-outline-info px-3">&#127908; Message vocal</button>
+              <button type="submit" id="chatSubmitBtn" class="btn btn-primary px-4" data-speak="Envoyer le message">&#10148;&#65039; Envoyer</button>
+              <button type="button" id="btnRecordVoice" class="btn btn-outline-info px-3" data-speak="Enregistrer un message vocal">&#127908; Message vocal</button>
+              <button type="button" class="btn btn-outline-light px-3" onclick="window.startVoiceDictation('chatBody', this)" data-speak="Dicter un message avec votre voix">&#127897;&#65039; Dicter</button>
             </div>
           </form>
         </div>
@@ -190,7 +195,23 @@
     var btnStopSendVoice = document.getElementById('btnStopSendVoice');
     var btnCancelVoice = document.getElementById('btnCancelVoice');
     var voiceError = document.getElementById('voiceError');
+    var typingIndicator = document.getElementById('typingIndicator');
     var pollUrl = "{% if is_admin_inbox %}{% url 'messages-poll-thread' user_id=selected_user.pk %}{% else %}{% url 'messages-poll' %}{% endif %}";
+    var typingUrl = "{% if is_admin_inbox %}{% url 'messages-typing-thread' user_id=selected_user.pk %}{% else %}{% url 'messages-typing' %}{% endif %}";
+    var lastTypingPing = 0;
+
+    if (chatBody) {
+      chatBody.addEventListener('input', function(){
+        var now = Date.now();
+        if (now - lastTypingPing > 3000) {
+          lastTypingPing = now;
+          var csrfInput = chatForm.querySelector('input[name="csrfmiddlewaretoken"]');
+          var fd = new FormData();
+          if (csrfInput) fd.append('csrfmiddlewaretoken', csrfInput.value);
+          fetch(typingUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function(){});
+        }
+      });
+    }
 
     function scrollToBottom() {
       if (chatBox) { chatBox.scrollTop = chatBox.scrollHeight; }
@@ -237,7 +258,10 @@
       if (msg.audio_data && msg.audio_data.indexOf('data:audio/') === 0) {
         audioHtml = '<div class="my-1"><audio controls preload="metadata" class="voice-audio" src="' + msg.audio_data + '"></audio></div>';
       }
-      var bodyHtml = msg.body ? '<div style="white-space: pre-wrap;">' + escapeHtml(msg.body) + '</div>' : '';
+      var bodyHtml = msg.body
+        ? '<div style="white-space: pre-wrap;">' + escapeHtml(msg.body) + '</div>' +
+          '<div class="mt-1"><button type="button" class="btn-speak" data-speak-click="' + escapeHtml('Message de ' + msg.sender + ' : ' + msg.body) + '">&#128266; Écouter</button></div>'
+        : '';
       var receiptHtml = '';
       if (msg.is_mine) {
         receiptHtml = ' <span class="read-receipt ' + (msg.is_read ? 'read-seen' : 'read-sent') + '" data-receipt-id="' + msg.id + '">' +
@@ -464,6 +488,10 @@
                 : 'Hors ligne';
             }
           }
+        }
+
+        if (typingIndicator) {
+          typingIndicator.classList.toggle('d-none', !data.partner_typing);
         }
 
         if (typeof window.updateNavUnreadBadge === 'function') {

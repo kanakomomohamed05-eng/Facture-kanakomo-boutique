@@ -145,9 +145,15 @@ class HomeView(View):
     def get(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return render(request, self.landing_template_name)
-        items = pagination(request, self._get_invoices(request.user))
+        all_invoices = self._get_invoices(request.user)
+        total_count = all_invoices.count()
+        paid_count = all_invoices.filter(paid=True).count()
+        items = pagination(request, all_invoices)
         context = {
             'invoices': items,
+            'total_invoices_count': total_count,
+            'paid_invoices_count': paid_count,
+            'unpaid_invoices_count': total_count - paid_count,
         }
         return render(request, self.template_name, context)
 
@@ -498,6 +504,7 @@ class MessagesView(LoginRequiredMixin, View):
             audio_data=audio_data,
             invoice=invoice_obj,
         )
+        UserPresence.objects.filter(user=request.user).update(typing_to=None, typing_at=None)
 
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({
@@ -585,6 +592,7 @@ def messages_poll_api(request, user_id=None):
     new_messages = []
     read_ids = []
     partner_presence = {'is_online': False, 'last_seen': ''}
+    partner_typing = False
 
     if selected_user:
         # Mark incoming messages in this open thread as read FIRST
@@ -611,6 +619,8 @@ def messages_poll_api(request, user_id=None):
         )
 
         partner_presence = _get_presence_info(selected_user)
+        p_obj = UserPresence.objects.filter(user=selected_user).first()
+        partner_typing = p_obj.is_typing_to(request.user) if p_obj else False
 
     total_unread = SupportMessage.objects.filter(
         recipient=request.user, is_read=False
@@ -634,10 +644,30 @@ def messages_poll_api(request, user_id=None):
         'messages': new_messages,
         'read_ids': read_ids,
         'partner_presence': partner_presence,
+        'partner_typing': partner_typing,
         'total_unread': total_unread,
         'users_unread': users_unread,
         'users_online': users_online,
     })
+
+
+@login_required
+def messages_typing_api(request, user_id=None):
+    """ Record that the current user is currently typing in a chat thread """
+    if request.method != 'POST':
+        return JsonResponse({'ok': False}, status=405)
+
+    if request.user.is_superuser:
+        target = User.objects.filter(pk=user_id, is_superuser=False).first() if user_id else None
+    else:
+        target = User.objects.filter(is_superuser=True).order_by('id').first()
+
+    if target:
+        UserPresence.objects.update_or_create(
+            user=request.user,
+            defaults={'last_seen': timezone.now(), 'typing_to': target, 'typing_at': timezone.now()},
+        )
+    return JsonResponse({'ok': True})
 
 
 @login_required

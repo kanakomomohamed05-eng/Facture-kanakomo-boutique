@@ -135,10 +135,12 @@ class SupportMessage(models.Model):
 
 
 class UserPresence(models.Model):
-    """ Tracks online/offline status for users and admin """
+    """ Tracks online/offline status and typing indicator for users and admin """
 
     user = models.OneToOneField(User, related_name='presence', on_delete=models.CASCADE)
     last_seen = models.DateTimeField(default=timezone.now)
+    typing_to = models.ForeignKey(User, null=True, blank=True, related_name='typing_from', on_delete=models.SET_NULL)
+    typing_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = 'User Presence'
@@ -149,6 +151,11 @@ class UserPresence(models.Model):
         if not self.last_seen:
             return False
         return (timezone.now() - self.last_seen).total_seconds() <= 35
+
+    def is_typing_to(self, target_user):
+        if not target_user or self.typing_to_id != target_user.id or not self.typing_at:
+            return False
+        return (timezone.now() - self.typing_at).total_seconds() <= 6
 
     def __str__(self):
         status = 'Online' if self.is_online else 'Offline'
