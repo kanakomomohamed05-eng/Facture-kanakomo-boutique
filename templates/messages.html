@@ -17,17 +17,15 @@
         <div class="card-header bg-dark text-white font-weight-bold">
           Utilisateurs ({{ users_list|length }})
         </div>
-        <div class="list-group list-group-flush">
+        <div class="list-group list-group-flush" id="usersList">
           {% for u in users_list %}
-          <a href="{% url 'messages-thread' user_id=u.pk %}"
+          <a href="{% url 'messages-thread' user_id=u.pk %}" data-user-id="{{ u.pk }}"
              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if selected_user and selected_user.pk == u.pk %}active{% else %}bg-transparent text-light border-secondary{% endif %}">
             <div>
               <strong>{{ u.username }}</strong>
               {% if u.email %}<div class="small text-muted">{{ u.email }}</div>{% endif %}
             </div>
-            {% if u.unread_count > 0 %}
-            <span class="badge badge-danger badge-pill">{{ u.unread_count }}</span>
-            {% endif %}
+            <span class="badge badge-danger badge-pill user-unread-badge{% if u.unread_count == 0 %} d-none{% endif %}">{{ u.unread_count }}</span>
           </a>
           {% empty %}
           <div class="p-3 text-muted text-center">Aucun utilisateur inscrit pour le moment.</div>
@@ -51,12 +49,13 @@
               Discussion avec <strong>Administrateur{% if admin_user %} ({{ admin_user.username }}){% endif %}</strong>
             {% endif %}
           </div>
+          <span class="badge badge-success small" id="liveIndicator" title="Mise à jour automatique active">&#9679; En direct</span>
         </div>
 
         <div class="card-body chat-box" id="chatBox">
           {% if selected_user %}
             {% for msg in thread %}
-            <div class="mb-3 d-flex flex-column {% if msg.sender_id == request.user.id %}align-items-end{% else %}align-items-start{% endif %}">
+            <div class="mb-3 d-flex flex-column {% if msg.sender_id == request.user.id %}align-items-end{% else %}align-items-start{% endif %}" data-msg-id="{{ msg.pk }}">
               <div class="chat-bubble {% if msg.sender_id == request.user.id %}chat-bubble-mine{% else %}chat-bubble-other{% endif %}">
                 <div class="small font-weight-bold mb-1">
                   {{ msg.sender.username }}
@@ -80,7 +79,7 @@
               </div>
             </div>
             {% empty %}
-            <p class="text-center text-muted my-4">
+            <p class="text-center text-muted my-4" id="emptyChatMsg">
               Aucun message pour le moment. Envoyez un message ci-dessous pour démarrer la discussion.
             </p>
             {% endfor %}
@@ -91,16 +90,16 @@
 
         {% if selected_user %}
         <div class="card-footer bg-dark border-top border-secondary">
-          <form method="post" action="{% if is_admin_inbox %}{% url 'messages-thread' user_id=selected_user.pk %}{% else %}{% url 'messages' %}{% endif %}">
+          <form method="post" id="chatForm" action="{% if is_admin_inbox %}{% url 'messages-thread' user_id=selected_user.pk %}{% else %}{% url 'messages' %}{% endif %}">
             {% csrf_token %}
             <input type="hidden" name="recipient_id" value="{{ selected_user.pk }}">
 
             <div class="form-row">
               <div class="form-group col-12 col-md-6 mb-2">
-                <input type="text" name="subject" class="form-control" placeholder="Objet (optionnel)">
+                <input type="text" name="subject" id="chatSubject" class="form-control" placeholder="Objet (optionnel)">
               </div>
               <div class="form-group col-12 col-md-6 mb-2">
-                <select name="invoice_id" class="form-control">
+                <select name="invoice_id" id="chatInvoice" class="form-control">
                   <option value="">Lier une facture (optionnel)...</option>
                   {% for inv in user_invoices %}
                   <option value="{{ inv.pk }}">Facture #00{{ inv.pk }} - {{ inv.customer.name }} ({{ inv.get_total }} FCFA)</option>
@@ -110,10 +109,10 @@
             </div>
 
             <div class="form-group mb-2">
-              <textarea name="body" rows="3" required class="form-control" placeholder="Écrivez votre message ici..."></textarea>
+              <textarea name="body" id="chatBody" rows="3" required class="form-control" placeholder="Écrivez votre message ici..."></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-mobile-full px-4">Envoyer</button>
+            <button type="submit" id="chatSubmitBtn" class="btn btn-primary btn-mobile-full px-4">Envoyer</button>
           </form>
         </div>
         {% endif %}
@@ -122,10 +121,156 @@
   </div>
 </div>
 
+{% if selected_user %}
 <script>
   (function(){
-    var box = document.getElementById('chatBox');
-    if (box) { box.scrollTop = box.scrollHeight; }
+    var chatBox = document.getElementById('chatBox');
+    var chatForm = document.getElementById('chatForm');
+    var chatBody = document.getElementById('chatBody');
+    var chatSubject = document.getElementById('chatSubject');
+    var chatInvoice = document.getElementById('chatInvoice');
+    var chatSubmitBtn = document.getElementById('chatSubmitBtn');
+    var pollUrl = "{% if is_admin_inbox %}{% url 'messages-poll-thread' user_id=selected_user.pk %}{% else %}{% url 'messages-poll' %}{% endif %}";
+
+    function scrollToBottom() {
+      if (chatBox) { chatBox.scrollTop = chatBox.scrollHeight; }
+    }
+    scrollToBottom();
+
+    function getLastMessageId() {
+      var nodes = chatBox.querySelectorAll('[data-msg-id]');
+      var maxId = 0;
+      nodes.forEach(function(n){
+        var id = parseInt(n.getAttribute('data-msg-id'), 10) || 0;
+        if (id > maxId) maxId = id;
+      });
+      return maxId;
+    }
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str || ''));
+      return div.innerHTML;
+    }
+
+    function appendMessage(msg) {
+      if (chatBox.querySelector('[data-msg-id="' + msg.id + '"]')) {
+        return false;
+      }
+      var emptyMsg = document.getElementById('emptyChatMsg');
+      if (emptyMsg) { emptyMsg.remove(); }
+
+      var wrapper = document.createElement('div');
+      wrapper.className = 'mb-3 d-flex flex-column ' + (msg.is_mine ? 'align-items-end' : 'align-items-start');
+      wrapper.setAttribute('data-msg-id', msg.id);
+
+      var adminBadge = msg.is_admin ? ' <span class="badge badge-warning text-dark ml-1">Admin</span>' : '';
+      var subjectHtml = msg.subject ? '<div class="small font-weight-bold text-info mb-1">Objet : ' + escapeHtml(msg.subject) + '</div>' : '';
+      var invoiceHtml = '';
+      if (msg.invoice) {
+        invoiceHtml = '<div class="small mb-2 d-flex flex-wrap" style="gap: 0.35rem;">' +
+          '<a href="' + escapeHtml(msg.invoice.view_url) + '" class="badge badge-light text-dark p-2">Voir Facture #00' + escapeHtml(String(msg.invoice.id)) + ' (' + escapeHtml(msg.invoice.total) + ' FCFA)</a>' +
+          '<a href="' + escapeHtml(msg.invoice.pdf_url) + '" class="badge badge-success p-2">Télécharger PDF</a>' +
+          '</div>';
+      }
+
+      wrapper.innerHTML =
+        '<div class="chat-bubble ' + (msg.is_mine ? 'chat-bubble-mine' : 'chat-bubble-other') + '">' +
+          '<div class="small font-weight-bold mb-1">' + escapeHtml(msg.sender) + adminBadge + '</div>' +
+          subjectHtml +
+          invoiceHtml +
+          '<div style="white-space: pre-wrap;">' + escapeHtml(msg.body) + '</div>' +
+          '<div class="small mt-1 opacity-75 text-right">' + escapeHtml(msg.created_at) + '</div>' +
+        '</div>';
+
+      chatBox.appendChild(wrapper);
+      scrollToBottom();
+      return true;
+    }
+
+    // Send message via AJAX (no page reload)
+    if (chatForm) {
+      chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var bodyVal = (chatBody.value || '').trim();
+        if (!bodyVal) return;
+
+        chatSubmitBtn.disabled = true;
+        var formData = new FormData(chatForm);
+
+        fetch(chatForm.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: formData,
+          credentials: 'same-origin'
+        })
+        .then(function(res){ return res.json(); })
+        .then(function(data){
+          if (data && data.ok && data.message) {
+            appendMessage(data.message);
+            chatBody.value = '';
+            if (chatSubject) chatSubject.value = '';
+            if (chatInvoice) chatInvoice.value = '';
+            chatBody.focus();
+          }
+        })
+        .catch(function(){
+          // Fallback to standard submit on network hiccup
+          chatForm.submit();
+        })
+        .finally(function(){
+          chatSubmitBtn.disabled = false;
+        });
+      });
+    }
+
+    // Auto-poll every 3 seconds for new messages & live unread counts
+    function pollMessages() {
+      if (document.hidden) return;
+      var lastId = getLastMessageId();
+      fetch(pollUrl + '?after=' + lastId, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
+      })
+      .then(function(res){ return res.ok ? res.json() : null; })
+      .then(function(data){
+        if (!data) return;
+        var receivedFromOther = false;
+        if (Array.isArray(data.messages)) {
+          data.messages.forEach(function(m){
+            var added = appendMessage(m);
+            if (added && !m.is_mine) {
+              receivedFromOther = true;
+            }
+          });
+        }
+        if (receivedFromOther && typeof window.playNotifSound === 'function') {
+          window.playNotifSound();
+        }
+        if (typeof window.updateNavUnreadBadge === 'function') {
+          window.updateNavUnreadBadge(data.total_unread || 0);
+        }
+        if (data.users_unread) {
+          document.querySelectorAll('#usersList [data-user-id]').forEach(function(el){
+            var uid = el.getAttribute('data-user-id');
+            var cnt = data.users_unread[uid] || 0;
+            var badge = el.querySelector('.user-unread-badge');
+            if (badge) {
+              badge.textContent = cnt;
+              if (cnt > 0) badge.classList.remove('d-none');
+              else badge.classList.add('d-none');
+            }
+          });
+        }
+      })
+      .catch(function(){});
+    }
+
+    setInterval(pollMessages, 3000);
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) pollMessages();
+    });
   })();
 </script>
+{% endif %}
 {% endblock content %}

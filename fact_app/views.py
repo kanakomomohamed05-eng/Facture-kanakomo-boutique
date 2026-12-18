@@ -13,9 +13,10 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import get_template
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views import View
@@ -452,15 +453,126 @@ class MessagesView(LoginRequiredMixin, View):
                 inv_qs = inv_qs.filter(save_by=request.user)
             invoice_obj = inv_qs.first()
 
-        SupportMessage.objects.create(
+        msg = SupportMessage.objects.create(
             sender=request.user,
             recipient=recipient,
             subject=subject,
             body=body,
             invoice=invoice_obj,
         )
+
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'ok': True,
+                'message': _serialize_support_message(msg, request.user),
+            })
+
         messages.success(request, "Message envoyé.")
 
         if request.user.is_superuser:
             return redirect('messages-thread', user_id=recipient.pk)
         return redirect('messages')
+
+
+def _serialize_support_message(msg, current_user):
+    invoice_data = None
+    if msg.invoice_id and msg.invoice:
+        invoice_data = {
+            'id': msg.invoice.pk,
+            'total': str(msg.invoice.get_total),
+            'view_url': reverse('view-invoice', kwargs={'pk': msg.invoice.pk}),
+            'pdf_url': reverse('invoice-pdf', kwargs={'pk': msg.invoice.pk}),
+        }
+    return {
+        'id': msg.pk,
+        'sender': msg.sender.username,
+        'is_admin': msg.sender.is_superuser,
+        'is_mine': msg.sender_id == current_user.id,
+        'subject': msg.subject or '',
+        'body': msg.body,
+        'created_at': timezone.localtime(msg.created_at).strftime('%d/%m/%Y %H:%M'),
+        'invoice': invoice_data,
+    }
+
+
+@login_required
+def messages_poll_api(request, user_id=None):
+    """ Return new messages in the active thread + live unread counts (no page reload) """
+    try:
+        after_id = int(request.GET.get('after', '0'))
+    except ValueError:
+        after_id = 0
+
+    selected_user = None
+    if request.user.is_superuser:
+        if user_id:
+            selected_user = User.objects.filter(pk=user_id, is_superuser=False).first()
+    else:
+        selected_user = User.objects.filter(is_superuser=True).order_by('id').first()
+
+    new_messages = []
+    if selected_user:
+        qs = (
+            SupportMessage.objects.select_related('sender', 'recipient', 'invoice')
+            .filter(
+                Q(sender=request.user, recipient=selected_user)
+                | Q(sender=selected_user, recipient=request.user),
+                pk__gt=after_id,
+            )
+            .order_by('created_at')
+        )
+        new_messages = [_serialize_support_message(m, request.user) for m in qs]
+
+        # Mark incoming messages in this open thread as read
+        SupportMessage.objects.filter(
+            sender=selected_user, recipient=request.user, is_read=False
+        ).update(is_read=True)
+
+    total_unread = SupportMessage.objects.filter(
+        recipient=request.user, is_read=False
+    ).count()
+
+    users_unread = {}
+    if request.user.is_superuser:
+        rows = (
+            SupportMessage.objects.filter(recipient=request.user, is_read=False)
+            .values('sender_id')
+            .annotate(cnt=Count('id'))
+        )
+        users_unread = {str(r['sender_id']): r['cnt'] for r in rows}
+
+    return JsonResponse({
+        'messages': new_messages,
+        'total_unread': total_unread,
+        'users_unread': users_unread,
+    })
+
+
+@login_required
+def messages_unread_api(request):
+    """ Lightweight global notification poll for navbar badge & toast alerts """
+    unread_qs = (
+        SupportMessage.objects.select_related('sender')
+        .filter(recipient=request.user, is_read=False)
+        .order_by('-created_at')
+    )
+    unread_count = unread_qs.count()
+    latest = unread_qs.first()
+    latest_data = None
+    if latest:
+        thread_url = (
+            reverse('messages-thread', kwargs={'user_id': latest.sender_id})
+            if request.user.is_superuser
+            else reverse('messages')
+        )
+        latest_data = {
+            'id': latest.pk,
+            'sender': latest.sender.username,
+            'preview': (latest.body[:70] + '...') if len(latest.body) > 70 else latest.body,
+            'url': thread_url,
+        }
+
+    return JsonResponse({
+        'unread_count': unread_count,
+        'latest': latest_data,
+    })
