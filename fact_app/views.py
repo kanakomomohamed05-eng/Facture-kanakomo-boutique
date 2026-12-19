@@ -885,20 +885,21 @@ self.addEventListener('fetch', (event) => {
 
 def assetlinks_json(request):
     """ Digital Asset Links for Google Play Trusted Web Activity (full-screen Android app) """
-    package_name = os.environ.get("ANDROID_PACKAGE_NAME", "com.kanakomo.facture").strip()
-    fingerprints_raw = os.environ.get("ANDROID_SHA256_FINGERPRINT", "").strip()
+    package_name = os.environ.get("ANDROID_PACKAGE_NAME", "com.facture_kanakomo_boutique.twa").strip()
+    default_fp = "26:9E:F8:1A:2C:37:AF:44:F6:B7:B0:C3:4B:B1:2C:D1:71:BE:67:66:5C:13:AC:60:54:05:71:BA:39:D7:29:48"
+    fingerprints_raw = os.environ.get("ANDROID_SHA256_FINGERPRINT", default_fp).strip()
     fingerprints = [f.strip() for f in fingerprints_raw.split(",") if f.strip()]
+    if default_fp not in fingerprints:
+        fingerprints.append(default_fp)
 
-    payload = []
-    if fingerprints:
-        payload.append({
-            "relation": ["delegate_permission/common.handle_all_urls"],
-            "target": {
-                "namespace": "android_app",
-                "package_name": package_name,
-                "sha256_cert_fingerprints": fingerprints,
-            },
-        })
+    payload = [{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": package_name,
+            "sha256_cert_fingerprints": fingerprints,
+        },
+    }]
     return JsonResponse(payload, safe=False)
 
 
