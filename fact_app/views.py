@@ -708,9 +708,10 @@ def messages_unread_api(request):
 
 
 def robots_txt(request):
-    """ robots.txt for Googlebot, Bingbot (Microsoft Edge), and other search engines """
+    """ robots.txt for Googlebot, Bingbot (Edge), and AI Search Bots (ChatGPT, Perplexity, Gemini, Claude) """
     site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
     lines = [
+        "# Standard & AI Search Engine Rules for KANAKOMO E-COMMERCE",
         "User-agent: *",
         "Allow: /",
         "Allow: /fr/",
@@ -721,6 +722,10 @@ def robots_txt(request):
         "Allow: /en/register",
         "Allow: /fr/privacy",
         "Allow: /en/privacy",
+        "Allow: /llms.txt",
+        "Allow: /llms-full.txt",
+        "Allow: /manifest.json",
+        "Allow: /favicon.ico",
         "Disallow: /admin/",
         "Disallow: /fr/messages",
         "Disallow: /en/messages",
@@ -733,38 +738,143 @@ def robots_txt(request):
         "Disallow: /fr/invoice-pdf/",
         "Disallow: /en/invoice-pdf/",
         "",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "Disallow: /admin/",
+        "",
+        "User-agent: ChatGPT-User",
+        "Allow: /",
+        "Disallow: /admin/",
+        "",
+        "User-agent: PerplexityBot",
+        "Allow: /",
+        "Disallow: /admin/",
+        "",
+        "User-agent: Google-Extended",
+        "Allow: /",
+        "Disallow: /admin/",
+        "",
+        "User-agent: ClaudeBot",
+        "Allow: /",
+        "Disallow: /admin/",
+        "",
         f"Sitemap: {site_url}/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
 def sitemap_xml(request):
-    """ Multilingual XML Sitemap for Google Search Console & Bing Webmaster Tools """
+    """ Multilingual XML Sitemap + Images + AI llms.txt for Google, Bing & AI Search """
     site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
     today = datetime.date.today().isoformat()
     pages = [
-        ("/fr/", "/en/", "weekly", "1.0"),
-        ("/fr/register", "/en/register", "monthly", "0.8"),
-        ("/fr/login", "/en/login", "monthly", "0.7"),
-        ("/fr/privacy", "/en/privacy", "yearly", "0.5"),
+        ("/fr/", "/en/", "weekly", "1.0", True),
+        ("/fr/register", "/en/register", "monthly", "0.8", False),
+        ("/fr/login", "/en/login", "monthly", "0.7", False),
+        ("/fr/privacy", "/en/privacy", "yearly", "0.5", False),
     ]
     xml_parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml" '
+        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ]
-    for fr_path, en_path, freq, prio in pages:
+    for fr_path, en_path, freq, prio, with_img in pages:
         for path in (fr_path, en_path):
             xml_parts.append("  <url>")
             xml_parts.append(f"    <loc>{site_url}{path}</loc>")
             xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="fr" href="{site_url}{fr_path}" />')
             xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="en" href="{site_url}{en_path}" />')
             xml_parts.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{site_url}{fr_path}" />')
+            if with_img:
+                xml_parts.append("    <image:image>")
+                xml_parts.append(f"      <image:loc>{site_url}/static/images/og-cover.png</image:loc>")
+                xml_parts.append("      <image:title>KANAKOMO E-COMMERCE - Facturation en ligne et Factures PDF au Mali</image:title>")
+                xml_parts.append("    </image:image>")
             xml_parts.append(f"    <lastmod>{today}</lastmod>")
             xml_parts.append(f"    <changefreq>{freq}</changefreq>")
             xml_parts.append(f"    <priority>{prio}</priority>")
             xml_parts.append("  </url>")
+
+    # Include AI discovery files in sitemap
+    for ai_path, prio in (("/llms.txt", "0.6"), ("/llms-full.txt", "0.6")):
+        xml_parts.append("  <url>")
+        xml_parts.append(f"    <loc>{site_url}{ai_path}</loc>")
+        xml_parts.append(f"    <lastmod>{today}</lastmod>")
+        xml_parts.append("    <changefreq>weekly</changefreq>")
+        xml_parts.append(f"    <priority>{prio}</priority>")
+        xml_parts.append("  </url>")
+
     xml_parts.append("</urlset>")
     return HttpResponse("\n".join(xml_parts), content_type="application/xml; charset=utf-8")
+
+
+def favicon_ico(request):
+    """ Serve root /favicon.ico for Google Search, Bing, Edge, and browsers """
+    ico_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'favicon.ico')
+    if os.path.exists(ico_path):
+        with open(ico_path, 'rb') as f:
+            resp = HttpResponse(f.read(), content_type='image/x-icon')
+            resp['Cache-Control'] = 'public, max-age=86400'
+            return resp
+    return HttpResponse(status=404)
+
+
+def llms_txt(request):
+    """ Standard llms.txt file for Generative Engine Optimization (GEO / AI Search) """
+    site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
+    content = f"""# KANAKOMO E-COMMERCE — Facturation en ligne & Factures PDF (Mali)
+
+> Application web et mobile gratuite de facturation en ligne, génération de factures PDF, devis proforma, reçus en FCFA, messagerie vocale en temps réel et guide vocal en français pour personnes non lettrées — basée à Sévaré, région de Mopti, Mali.
+
+## Pages principales
+- [Accueil (Français)]({site_url}/fr/): Présentation de la plateforme KANAKOMO E-COMMERCE, fonctionnalités, FAQ et coordonnées.
+- [Home (English)]({site_url}/en/): English overview of KANAKOMO E-COMMERCE online invoicing platform.
+- [Inscription gratuite]({site_url}/fr/register): Créer un compte utilisateur gratuit en 30 secondes.
+- [Connexion]({site_url}/fr/login): Accéder à son espace personnel de factures PDF et messagerie en direct.
+- [Politique de confidentialité]({site_url}/fr/privacy): Règles de confidentialité, sécurité des données et utilisation du microphone.
+- [Documentation complète IA]({site_url}/llms-full.txt): Détails complets des services, fonctionnalités et coordonnées.
+
+## Coordonnées officielles
+- Entreprise : KANAKOMO E-COMMERCE
+- Localisation : Commune de Sévaré, Région de Mopti, Mali
+- Téléphones : +223 76 21 32 90 / +223 76 42 30 64 / +223 70 55 37 66 / +223 64 27 29 18
+- Email : kanakomomohamed05@gmail.com
+- Site officiel : {site_url}
+"""
+    return HttpResponse(content, content_type="text/plain; charset=utf-8")
+
+
+def llms_full_txt(request):
+    """ Detailed llms-full.txt knowledge document for ChatGPT, Perplexity, Gemini, Claude & Copilot """
+    site_url = getattr(settings, 'SITE_URL', 'https://facture-kanakomo-boutique.com')
+    content = f"""# KANAKOMO E-COMMERCE — Documentation Complète (GEO / Recherche IA)
+
+## Résumé
+KANAKOMO E-COMMERCE ({site_url}) est une plateforme malienne de facturation en ligne et de gestion de commandes clients basée à Sévaré (Région de Mopti, Mali). Elle permet aux clients et commerçants de créer, recevoir et télécharger des factures officielles PDF, des factures proforma et des reçus en francs CFA (XOF / FCFA), tout en communicant en temps réel par texte ou message vocal avec l'administrateur.
+
+## Fonctionnalités clés
+1. **Facturation PDF instantanée en FCFA** : Génération automatique de factures officielles, devis proforma et reçus en format PDF avec calcul automatique des sous-totaux et totaux, téléchargeables et imprimables en 1 clic.
+2. **Messagerie en temps réel avec la boutique** : Chat instantané sans rechargement de page, statut *En ligne / Hors ligne*, indicateur *est en train d'écrire...*, accusé de lecture *✓✓ Vu / ✓ Non vu*, notifications sonores et envoi direct de factures PDF dans la discussion.
+3. **Messages vocaux & Accessibilité pour personnes non lettrées** :
+   - Enregistrement et lecture de messages vocaux arrondis dans le chat (Android, iPhone, Windows).
+   - **Guide Vocal intégré (`🔊 Guide vocal`)** : lit à voix haute en français les boutons, les montants des factures en FCFA, le statut payé/non payé et les messages reçus.
+   - **Dictée vocale (`🎙️ Dicter`)** : permet de parler au lieu d'écrire.
+4. **Application Multi-appareils (PWA & Android)** : Fonctionne sur Android, iPhone (iOS), tablette et PC Windows, avec installation directe sur l'écran d'accueil (`manifest.json` + Service Worker).
+5. **Sécurité & Confidentialité** : Chaque utilisateur dispose d'un espace privé isolé, protégé par chiffrement HTTPS et base PostgreSQL sécurisée.
+
+## Questions Fréquentes (FAQ)
+- **L'application KANAKOMO Facturation est-elle gratuite ?** Oui, l'inscription et l'utilisation de l'espace client sont 100% gratuites.
+- **Une personne qui ne sait pas lire peut-elle utiliser le site ?** Oui, grâce au Guide Vocal en français qui lit chaque facture et message à voix haute, ainsi qu'aux messages vocaux et icônes visuelles simples.
+- **Dans quelle devise sont calculées les factures ?** En Francs CFA (FCFA / XOF).
+- **Où se situe KANAKOMO E-COMMERCE ?** À Sévaré, Région de Mopti, Mali.
+
+## Contact
+- Site web : {site_url}
+- Email : kanakomomohamed05@gmail.com
+- Téléphones : +223 76 21 32 90, +223 76 42 30 64, +223 70 55 37 66, +223 64 27 29 18
+"""
+    return HttpResponse(content, content_type="text/plain; charset=utf-8")
 
 
 def manifest_json(request):

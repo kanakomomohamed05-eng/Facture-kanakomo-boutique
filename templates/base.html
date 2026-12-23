@@ -33,33 +33,48 @@
   <meta property="og:title" content="{% block og_title %}KANAKOMO E-COMMERCE — Facturation en ligne &amp; Factures PDF{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Gérez vos factures, proformas, reçus PDF et commandes clients en ligne avec KANAKOMO E-COMMERCE (Sévaré, Mopti, Mali).{% endblock %}">
   <meta property="og:url" content="{{ SITE_URL }}{{ request.path }}">
-  <meta property="og:image" content="{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}">
+  <meta property="og:image" content="{{ SITE_URL }}{% static 'images/og-cover.png' %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:locale" content="{% if LANGUAGE_CODE == 'en' %}en_US{% else %}fr_FR{% endif %}">
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="KANAKOMO E-COMMERCE — Facturation en ligne &amp; Factures PDF">
   <meta name="twitter:description" content="Créez et téléchargez vos factures PDF, devis proforma et reçus en ligne au Mali.">
-  <meta name="twitter:image" content="{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}">
+  <meta name="twitter:image" content="{{ SITE_URL }}{% static 'images/og-cover.png' %}">
 
-  <!-- PWA Manifest & Icons (Android, iOS, PWABuilder, Google Play TWA) -->
+  <!-- Google Search Favicon, Apple Touch Icon & PWA Manifest -->
   <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}">
+  <link rel="icon" type="image/png" sizes="96x96" href="{% static 'images/favicon-96x96.png' %}">
   <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icon-192.png' %}">
-  <link rel="apple-touch-icon" sizes="192x192" href="{% static 'images/icon-192.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
 
-  <!-- Schema.org JSON-LD Structured Data (Google & Bing Rich Results) -->
+  <!-- Schema.org JSON-LD Structured Data (Google, Bing/Edge & AI GEO Knowledge Graph) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "{{ SITE_URL }}/#website",
+        "url": "{{ SITE_URL }}",
+        "name": "KANAKOMO E-COMMERCE Facturation",
+        "alternateName": ["KANAKOMO Facture", "Facture KANAKOMO Boutique"],
+        "inLanguage": ["fr", "en"]
+      },
+      {
         "@type": "LocalBusiness",
+        "@id": "{{ SITE_URL }}/#organization",
         "name": "KANAKOMO E-COMMERCE",
         "url": "{{ SITE_URL }}",
-        "logo": "{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}",
-        "image": "{{ SITE_URL }}{% static 'images/kanakomo_logo.jpeg' %}",
+        "logo": "{{ SITE_URL }}{% static 'images/icon-512.png' %}",
+        "image": "{{ SITE_URL }}{% static 'images/og-cover.png' %}",
         "email": "kanakomomohamed05@gmail.com",
         "telephone": "+223 76 21 32 90",
+        "areaServed": "Mali",
         "address": {
           "@type": "PostalAddress",
           "addressLocality": "Sévaré",
@@ -68,17 +83,52 @@
         }
       },
       {
-        "@type": "WebApplication",
+        "@type": "SoftwareApplication",
         "name": "KANAKOMO E-COMMERCE Facturation",
         "url": "{{ SITE_URL }}",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web, Android, iOS, Windows",
         "inLanguage": ["fr", "en"],
+        "featureList": [
+          "Génération de factures PDF, devis proforma et reçus en FCFA",
+          "Messagerie en temps réel avec envoi de factures PDF dans le chat",
+          "Messages vocaux audio et statut En ligne / Vu",
+          "Guide vocal en français et dictée vocale pour personnes non lettrées"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "XOF"
         }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Comment créer et télécharger une facture PDF gratuite au Mali avec KANAKOMO E-COMMERCE ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Créez gratuitement un compte sur facture-kanakomo-boutique.com, ajoutez vos articles en francs CFA (FCFA) ou envoyez votre demande par message vocal à la boutique, puis téléchargez votre facture officielle PDF en 1 clic."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "L'application fonctionne-t-elle pour les personnes qui ne savent pas lire ou écrire ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Oui. KANAKOMO E-COMMERCE intègre un Guide Vocal en français qui lit les factures et les messages à voix haute, une dictée vocale ainsi que l'envoi de messages vocaux audio."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Sur quels appareils peut-on utiliser KANAKOMO Facturation ?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "La plateforme fonctionne sur Android, iPhone (iOS), tablettes et ordinateurs Windows, et peut être installée directement sur l'écran d'accueil."
+            }
+          }
+        ]
       }
     ]
   }
