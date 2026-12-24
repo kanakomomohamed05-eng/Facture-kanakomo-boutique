@@ -492,8 +492,9 @@
       }
 
       var unreadUrl = "{% url 'messages-unread' %}";
+      var isMessagesPage = window.location.pathname.indexOf('/messages') !== -1;
       function pollUnread() {
-        if (document.hidden) return;
+        if (document.hidden || isMessagesPage) return;
         fetch(unreadUrl, {
           headers: { 'X-Requested-With': 'XMLHttpRequest' },
           credentials: 'same-origin'
@@ -510,10 +511,12 @@
         .catch(function(){});
       }
 
-      setInterval(pollUnread, 5000);
-      document.addEventListener('visibilitychange', function(){
-        if (!document.hidden) pollUnread();
-      });
+      if (!isMessagesPage) {
+        setInterval(pollUnread, 20000);
+        document.addEventListener('visibilitychange', function(){
+          if (!document.hidden) pollUnread();
+        });
+      }
     })();
   </script>
   {% endif %}

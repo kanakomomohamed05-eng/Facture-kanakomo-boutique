@@ -529,7 +529,7 @@
       .catch(function(){});
     }
 
-    setInterval(pollMessages, 3000);
+    setInterval(pollMessages, 6000);
     document.addEventListener('visibilitychange', function(){
       if (!document.hidden) pollMessages();
     });

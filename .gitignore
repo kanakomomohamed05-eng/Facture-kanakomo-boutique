@@ -128,3 +128,11 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Local promo videos & temporary node tools
+*.mp4
+statuts_whatsapp/
+statuts_whatsapp_demo_complete/
+node_modules/
+package.json
+package-lock.json
