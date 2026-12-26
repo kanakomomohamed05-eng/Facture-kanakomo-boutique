@@ -996,11 +996,19 @@ self.addEventListener('fetch', (event) => {
 def assetlinks_json(request):
     """ Digital Asset Links for Google Play Trusted Web Activity (full-screen Android app) """
     package_name = os.environ.get("ANDROID_PACKAGE_NAME", "com.facture_kanakomo_boutique.twa").strip()
-    default_fp = "26:9E:F8:1A:2C:37:AF:44:F6:B7:B0:C3:4B:B1:2C:D1:71:BE:67:66:5C:13:AC:60:54:05:71:BA:39:D7:29:48"
-    fingerprints_raw = os.environ.get("ANDROID_SHA256_FINGERPRINT", default_fp).strip()
+    default_fps = [
+        # Google Play App Signing (Clé classique)
+        "D6:15:21:27:3E:09:CF:EE:70:33:7A:BF:C7:F8:E8:B6:4F:3F:A5:61:6C:FF:D1:F5:22:BC:7A:2A:E5:A5:42:8A",
+        # Google Play App Signing (Clé post-quantique)
+        "0A:F9:31:3C:F2:10:34:05:CF:3D:A9:E7:70:D7:5B:A1:C2:6F:30:96:D6:20:BE:58:85:88:B6:F2:D5:11:A1:EA",
+        # Clé d'importation PWABuilder (APK direct)
+        "26:9E:F8:1A:2C:37:AF:44:F6:B7:B0:C3:4B:B1:2C:D1:71:BE:67:66:5C:13:AC:60:54:05:71:BA:39:D7:29:48",
+    ]
+    fingerprints_raw = os.environ.get("ANDROID_SHA256_FINGERPRINT", "").strip()
     fingerprints = [f.strip() for f in fingerprints_raw.split(",") if f.strip()]
-    if default_fp not in fingerprints:
-        fingerprints.append(default_fp)
+    for fp in default_fps:
+        if fp not in fingerprints:
+            fingerprints.append(fp)
 
     payload = [{
         "relation": ["delegate_permission/common.handle_all_urls"],
